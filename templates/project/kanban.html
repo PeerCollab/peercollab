@@ -2,7 +2,7 @@
 
 {% block project_content %}
 <section id="kanban-board" class="mt-6" data-project-id="{{ project_id }}">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
             <h2 class="text-lg font-semibold text-slate-900">Kanban board</h2>
             <p class="text-sm text-slate-400">Track project tasks from To Do to Done.</p>
@@ -22,7 +22,7 @@
     <div id="kanban-error" role="alert" aria-live="assertive"
         class="mt-4 hidden rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"></div>
 
-    <div class="mt-5 grid grid-cols-1 gap-5 md:grid-cols-3">
+    <div class="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-3">
         {% set columns = [
             ("To Do", "todo", "circle", "bg-violet-50 text-violet-700"),
             ("Doing", "doing", "loader", "bg-blue-50 text-blue-700"),
