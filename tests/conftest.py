@@ -1,3 +1,7 @@
+import os
+
+os.environ.setdefault("DATABASE_URL", "sqlite://")
+
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -9,6 +13,8 @@ from app.database import Base, get_db
 from app.models.user import User
 from app.models.project import Project
 from app.models.project_member import ProjectMember
+from app.models.project_task import ProjectTask
+from app.models.task_comment import TaskComment
 from app.utils.dependencies import get_current_user
 from app.routers import project_members
 

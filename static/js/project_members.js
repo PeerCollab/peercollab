@@ -15,12 +15,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const membersEmpty = document.getElementById("members-empty");
     const membersError = document.getElementById("members-error");
     const refreshButton = document.getElementById("refresh-members");
-    // Add member controls
-    const addMemberSection = document.getElementById("add-member-section");
-    const addMemberForm = document.getElementById("add-member-form");
-    const addMemberEmail = document.getElementById("add-member-email");
-    const addMemberButton = document.getElementById("add-member-button");
-    const addMemberMessage = document.getElementById("add-member-message");
+    const leaveProjectButton = document.getElementById("leave-project-button");
 
     // Invitation code display
     const inviteCodeSection = document.getElementById("invite-code-section");
@@ -82,9 +77,10 @@ document.addEventListener("DOMContentLoaded", function () {
         const response = await fetch(url, {
             ...options,
             headers: {
-                Authorization: `Bearer ${token}`,
-                ...(options.headers || {})
-            }
+    Authorization: `Bearer ${token}`,
+    ...(options.body ? { "Content-Type": "application/json" } : {}),
+    ...(options.headers || {})
+}
         });
 
         if (response.status === 401) {
@@ -227,22 +223,21 @@ document.addEventListener("DOMContentLoaded", function () {
             members = data;
             projectOwnerId = data.owner.user_id;
 
-            // Show Add Member controls only to the Group Leader
-            const isGroupLeader = currentUserId === projectOwnerId;
-            const isGroupProject = data.project_type === "Group";
+    // Display the invitation code only to the Group Leader
+const isGroupLeader = currentUserId === projectOwnerId;
+const isGroupProject = data.project_type === "Group";
+// Show Leave Project only to ordinary Group members
+leaveProjectButton.classList.toggle(
+    "hidden",
+    !isGroupProject || isGroupLeader
+);
 
-            addMemberSection.classList.toggle(
-                "hidden",
-                !(isGroupLeader && isGroupProject)
-            );
-
-            // Display the invitation code only to the Group Leader
-            if (isGroupLeader && isGroupProject && data.invite_code) {
-                inviteCodeSection.classList.remove("hidden");
-                inviteCodeText.textContent = data.invite_code;
-            } else {
-                inviteCodeSection.classList.add("hidden");
-            }
+if (isGroupLeader && isGroupProject && data.invite_code) {
+    inviteCodeSection.classList.remove("hidden");
+    inviteCodeText.textContent = data.invite_code;
+} else {
+    inviteCodeSection.classList.add("hidden");
+}
 
             renderMembers();
         } catch (error) {
@@ -265,21 +260,24 @@ document.addEventListener("DOMContentLoaded", function () {
 
             
             if (action === "save-role" || action === "save-member-role") {
-                const select = document.getElementById(`member-role-${userId}`);
-                const newRole = select.value;
+    const select = document.getElementById(`member-role-${userId}`);
+    const newRole = select.value;
 
-                let endpoint;
+    let endpoint;
 
-                if (action === "save-member-role") {
-                    endpoint = `/api/projects/${encodeURIComponent(projectId)}/members/${userId}/role?new_role=${encodeURIComponent(newRole)}`;
-                } else {
-                    endpoint = `/api/projects/${encodeURIComponent(projectId)}/members/me/role?new_role=${encodeURIComponent(newRole)}`;
-                }
+    if (action === "save-member-role") {
+        endpoint = `/api/projects/${encodeURIComponent(projectId)}/members/${userId}/role`;
+    } else {
+        endpoint = `/api/projects/${encodeURIComponent(projectId)}/members/me/role`;
+    }
 
-                await apiRequest(endpoint, { method: "PUT" });
+    await apiRequest(endpoint, {
+        method: "PUT",
+        body: JSON.stringify({ new_role: newRole })
+    });
 
-                await loadMembers();
-            }
+    await loadMembers();
+}
 
 
             if (action === "remove-member") {
@@ -332,79 +330,49 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     refreshButton.addEventListener("click", loadMembers);
+    // Leave the current Group project
+leaveProjectButton?.addEventListener("click", async function () {
+    const confirmed = window.confirm(
+        "Are you sure you want to leave this project?"
+    );
 
-    // Add a registered user to the group
-    addMemberForm?.addEventListener("submit", async function (event) {
-        event.preventDefault();
+    if (!confirmed) {
+        return;
+    }
 
-        hideError();
-        addMemberMessage.classList.add("hidden");
+    try {
+        leaveProjectButton.disabled = true;
+        leaveProjectButton.textContent = "Leaving...";
 
-        const email = addMemberEmail.value.trim().toLowerCase();
+        await apiRequest(
+            `/api/projects/${encodeURIComponent(projectId)}/members/me`,
+            { method: "DELETE" }
+        );
 
-        if (!email) {
-            addMemberMessage.textContent = "Please enter an email address.";
-            addMemberMessage.className = "mt-3 text-sm font-medium text-red-600";
-            return;
-        }
+        window.location.href = "/projects";
 
-        addMemberButton.disabled = true;
-        addMemberButton.textContent = "Adding...";
+    } catch (error) {
+        showError(error.message);
+        leaveProjectButton.disabled = false;
+        leaveProjectButton.textContent = "Leave Project";
+    }
+});
 
-        try {
-            const data = await apiRequest(
-                `/api/projects/${encodeURIComponent(projectId)}/members`,
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({ email: email })
-                }
-            );
+// Copy the group invitation code
+copyInviteCodeButton?.addEventListener("click", async function () {
+    try {
+        await navigator.clipboard.writeText(inviteCodeText.textContent.trim());
 
-            addMemberEmail.value = "";
+        copyInviteCodeButton.textContent = "Copied!";
 
-            addMemberMessage.textContent =
-                `${data.full_name} was added successfully as ${data.role}.`;
+        setTimeout(() => {
+            copyInviteCodeButton.textContent = "Copy code";
+        }, 2000);
 
-            addMemberMessage.className =
-                "mt-3 text-sm font-medium text-green-700";
-
-            addMemberMessage.classList.remove("hidden");
-
-            await loadMembers();
-
-        } catch (error) {
-            addMemberMessage.textContent = error.message;
-            addMemberMessage.className =
-                "mt-3 text-sm font-medium text-red-600";
-
-            addMemberMessage.classList.remove("hidden");
-
-        } finally {
-            addMemberButton.disabled = false;
-            addMemberButton.textContent = "Add Member";
-        }
-    });
-
-    // Copy the group invitation code
-    copyInviteCodeButton?.addEventListener("click", async function () {
-        try {
-            await navigator.clipboard.writeText(inviteCodeText.textContent.trim());
-
-            copyInviteCodeButton.textContent = "Copied!";
-
-        } catch (error) {
-            addMemberMessage.textContent =
-                "Unable to copy the code. Please copy it manually.";
-
-            addMemberMessage.className =
-                "mt-3 text-sm font-medium text-red-600";
-
-            addMemberMessage.classList.remove("hidden");
-        }
-    });
+    } catch (error) {
+        showError("Unable to copy the code. Please copy it manually.");
+    }
+});
 
     loadMembers();
 });
