@@ -57,7 +57,17 @@
     const data = await response.json().catch(() => null);
     if (!response.ok) {
       const detail = data && data.detail;
-      throw new Error(typeof detail === "string" ? detail : "Something went wrong. Please try again.");
+      const validationMessage = Array.isArray(detail)
+        ? detail
+            .map((item) => item && typeof item.msg === "string" ? item.msg.replace(/^Value error, /, "") : "")
+            .filter(Boolean)
+            .join(" ")
+        : "";
+      throw new Error(
+        typeof detail === "string"
+          ? detail
+          : validationMessage || "Something went wrong. Please try again."
+      );
     }
     return data;
   }
