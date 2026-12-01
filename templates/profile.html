@@ -1,0 +1,522 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile - PeerCollab{% endblock %}
+
+{% block pages %}
+<div class="flex items-center gap-2 text-sm">
+    <span class="text-slate-400">Dashboard</span>
+    <i data-lucide="chevron-right" class="w-4 h-4"></i>
+    <span class="font-semibold text-brand-600">My Profile</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-6">
+
+    <!-- Page heading -->
+    <div>
+        <h1 class="text-2xl font-bold text-slate-900">My Profile</h1>
+        <p class="text-sm text-slate-500 mt-1">
+            Manage your personal information and interests.
+        </p>
+    </div>
+
+
+    <!-- Profile Header with Statistics -->
+    <section class="relative bg-white border border-slate-100 rounded-2xl
+                p-6 pt-16 pb-8 min-h-[220px] shadow-sm">
+
+        <!-- Edit Profile Button -->
+        <button id="edit-profile-btn" type="button" class="absolute top-4 right-5 inline-flex items-center gap-2
+   px-4 py-2 rounded-lg
+   bg-purple-50 text-purple-700 text-sm font-medium
+   hover:bg-purple-100 transition">
+            <i data-lucide="pencil" class="w-4 h-4"></i>
+            Edit 
+        </button>
+
+        <div class="flex flex-col lg:flex-row lg:items-center gap-6">
+
+            <!-- Profile Information -->
+            <div class="flex items-center gap-5 min-w-0 flex-1">
+
+
+                <div class="w-24 h-24 shrink-0 rounded-full bg-slate-100
+            flex items-center justify-center overflow-hidden">
+
+                    <img id="profile-avatar" class="hidden w-full h-full object-cover" alt="Profile picture">
+
+                    <span id="profile-initials" class="w-full h-full flex items-center justify-center
+                 text-slate-500">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" class="w-full h-full"
+                            fill="currentColor">
+                            <circle cx="50" cy="34" r="19" />
+                            <path d="M12 94c2-23 17-37 38-37s36 14 38 37H12z" />
+                        </svg>
+                    </span>
+
+                </div>
+
+
+
+                <div class="min-w-0">
+                    <h2 id="profile-name" class="text-2xl font-bold text-slate-900">
+                        Loading profile...
+                    </h2>
+
+                    <!-- Position -->
+                    <p id="profile-role" class="text-base text-slate-600 mt-2"> Position
+                    </p>
+
+                    <!-- Location below Position -->
+                    <p id="profile-location" class="text-sm text-slate-500 mt-2 flex items-center gap-1">
+                        <i data-lucide="map-pin" class="w-4 h-4"> Location</i>
+                    </p>
+                </div>
+
+            </div>
+
+            <!-- Statistics -->
+            <div class="w-full lg:w-[55%] bg-purple-50 rounded-xl p-5">
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+
+                    <!-- Projects -->
+                    <div class="flex flex-col items-center text-center gap-2">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="folder-kanban" class="w-6 h-6 text-slate-600"></i>
+                            <span id="project-count" class="text-xl font-bold text-slate-900">—</span>
+                        </div>
+                        <p class="text-xs text-slate-600">Projects</p>
+                    </div>
+
+                    <!-- Tasks Completed -->
+                    <div class="flex flex-col items-center text-center gap-2">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="clipboard-check" class="w-6 h-6 text-slate-600"></i>
+                            <span id="completed-task-count" class="text-xl font-bold text-slate-900">—</span>
+                        </div>
+                        <p class="text-xs text-slate-600">Tasks Completed</p>
+                    </div>
+
+                    <!-- Files Shared -->
+                    <div class="flex flex-col items-center text-center gap-2">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="files" class="w-6 h-6 text-slate-600"></i>
+                            <span id="shared-file-count" class="text-xl font-bold text-slate-900">—</span>
+                        </div>
+                        <p class="text-xs text-slate-600">Files Shared</p>
+                    </div>
+
+                    <!-- Messages Sent -->
+                    <div class="flex flex-col items-center text-center gap-2">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="messages-square" class="w-6 h-6 text-slate-600"></i>
+                            <span id="message-count" class="text-xl font-bold text-slate-900">—</span>
+                        </div>
+                        <p class="text-xs text-slate-600">Messages Sent</p>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+
+    <!-- About Me and Skills Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+
+        <!-- About Me -->
+
+        <section class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 h-full">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-xl font-semibold text-gray-800">
+                    About Me
+                </h2>
+
+                <button id="edit-about-btn" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg
+               bg-purple-50 text-purple-700 text-sm font-medium
+               hover:bg-purple-100 transition">
+
+                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                    Edit 
+                </button>
+
+
+            </div>
+
+            <div class="space-y-5">
+
+                <!-- Full Name -->
+                <div class="grid grid-cols-1 sm:grid-cols-[150px_1fr] gap-2 sm:gap-4 items-start">
+                    <label class="font-medium text-gray-700 pt-2">Full Name</label>
+                    <div id="about-full-name" class="bg-purple-50 rounded-lg px-4 py-3 text-gray-700">
+
+                    </div>
+                </div>
+
+                <!-- Email Address -->
+                <div class="grid grid-cols-1 sm:grid-cols-[150px_1fr] gap-2 sm:gap-4 items-start">
+                    <label class="font-medium text-gray-700 pt-2">Email Address</label>
+                    <div>
+                        <div id="about-email" class="bg-purple-50 rounded-lg px-4 py-3 text-gray-700">
+
+                        </div>
+                        <p class="text-sm text-gray-500 mt-1">
+                            This field cannot be edited.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Bio -->
+                <div class="grid grid-cols-1 sm:grid-cols-[150px_1fr] gap-2 sm:gap-4 items-start">
+                    <label class="font-medium text-gray-700 pt-2">Bio</label>
+                    <div id="about-bio" class="bg-purple-50 rounded-lg px-4 py-3 text-gray-700 min-h-[48px]">
+
+                    </div>
+                </div>
+
+                <!-- Location -->
+                <div class="grid grid-cols-1 sm:grid-cols-[150px_1fr] gap-2 sm:gap-4 items-start">
+                    <label class="font-medium text-gray-700 pt-2">Location</label>
+                    <div id="about-location" class="bg-purple-50 rounded-lg px-4 py-3 text-gray-700">
+
+                    </div>
+                </div>
+
+                <!-- Website -->
+                <div class="grid grid-cols-1 sm:grid-cols-[150px_1fr] gap-2 sm:gap-4 items-start">
+                    <label class="font-medium text-gray-700 pt-2">Website</label>
+                    <a id="about-website" class="bg-purple-50 rounded-lg px-4 py-3 text-gray-700 block break-all">
+
+                    </a>
+                </div>
+
+                <!-- GitHub Profile -->
+                <div class="grid grid-cols-1 sm:grid-cols-[150px_1fr] gap-2 sm:gap-4 items-start">
+                    <label class="font-medium text-gray-700 pt-2">GitHub Profile</label>
+                    <a id="about-github" class="bg-purple-50 rounded-lg px-4 py-3 text-gray-700 block break-all">
+
+                    </a>
+                </div>
+
+                <!-- Joined PeerCollab -->
+                <div class="grid grid-cols-1 sm:grid-cols-[150px_1fr] gap-2 sm:gap-4 items-start">
+                    <label class="font-medium text-gray-700 pt-2">Joined PeerCollab</label>
+                    <div id="about-joined" class="bg-purple-50 rounded-lg px-4 py-3 text-gray-700">
+
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+
+
+        <!-- Skills and Interests -->
+        <section class="bg-white border border-slate-100 rounded-2xl
+                p-6 shadow-sm h-full">
+
+            <!-- Section Heading and Edit Button -->
+            <div class="flex items-center justify-between gap-3 mb-6">
+
+                <div class="flex items-center gap-3">
+                    <span class="w-10 h-10 rounded-lg bg-purple-50 text-purple-600
+                         flex items-center justify-center">
+                        <i data-lucide="sparkles" class="w-5 h-5"></i>
+                    </span>
+
+                    <div>
+                        <h3 class="font-bold text-slate-900">Skills & Interests</h3>
+
+                    </div>
+                </div>
+
+                <button type="button" id="edit-skills-btn" class="flex items-center gap-2 px-4 py-2 text-purple-700
+                   bg-purple-50 hover:bg-purple-100 rounded-lg
+                   text-sm font-medium transition whitespace-nowrap">
+
+                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                    Edit
+                </button>
+
+            </div>
+
+            <!-- Skills and Interests Content -->
+
+            <!-- Skills and Interests: Equal Height Sections -->
+            <div class="flex flex-col flex-1 min-h-[400px]">
+
+                <!-- Skills -->
+                <div class="flex-1 py-5">
+                    <h4 class="text-sm font-semibold text-slate-700 mb-3">
+                        Skills
+                    </h4>
+
+                    <div id="profile-skills" class="flex flex-wrap gap-2">
+                    </div>
+                </div>
+
+                <!-- Divider -->
+                <div class="border-t border-slate-200"></div>
+
+                <!-- Interests -->
+                <div class="flex-1 py-5">
+                    <h4 class="text-sm font-semibold text-slate-700 mb-3">
+                        Interests
+                    </h4>
+
+                    <div id="profile-interests" class="flex flex-wrap gap-2">
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+
+    </div>
+    <!-- End About Me and Skills Layout -->
+
+    <!-- Header Edit Modal -->
+    <div id="edit-profile-modal" class="hidden fixed inset-0 z-50 flex bg-slate-900/50 items-center justify-center p-4">
+
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg
+                max-h-[90vh] overflow-y-auto">
+
+            <div class="flex items-center justify-between p-6 border-b border-slate-100">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-900">Edit Profile</h3>
+                    <p class="text-sm text-slate-500 mt-1">
+                        Update your name, position and location.
+                    </p>
+                </div>
+
+                <button id="close-edit-btn" type="button" class="text-slate-400 hover:text-slate-700">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="edit-profile-form" class="p-6 space-y-4">
+                <!-- Profile Picture Upload -->
+<div>
+    <label for="edit-profile-picture"
+           class="block text-sm font-medium text-slate-700 mb-2">
+        Profile Picture
+    </label>
+
+    <div class="flex items-center gap-4">
+        <img id="edit-picture-preview"
+             src=""
+             alt="Profile picture preview"
+             class="hidden w-16 h-16 rounded-full object-cover border border-purple-200">
+
+        <div>
+            <input id="edit-profile-picture"
+                   type="file"
+                   accept="image/jpeg,image/png,image/webp"
+                   class="block w-full text-sm text-slate-600
+                          file:mr-3 file:rounded-lg file:border-0
+                          file:bg-purple-50 file:px-3 file:py-2
+                          file:text-purple-700 file:font-medium
+                          hover:file:bg-purple-100">
+
+            <p class="text-xs text-slate-400 mt-1">
+                JPG, PNG or WEBP images only.
+            </p>
+        </div>
+    </div>
+</div>
+
+                <div>
+                    <label for="edit-full-name" class="block text-sm font-medium text-slate-700 mb-1">
+                        Full Name
+                    </label>
+                    <input id="edit-full-name" type="text" required maxlength="100"
+                        class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-100">
+                </div>
+
+                <div>
+                    <label for="edit-role" class="block text-sm font-medium text-slate-700 mb-1">
+                        Position
+                    </label>
+                    <input id="edit-role" type="text" maxlength="100"
+                        class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-100">
+                </div>
+
+                <div>
+                    <label for="edit-location" class="block text-sm font-medium text-slate-700 mb-1">
+                        Location
+                    </label>
+                    <input id="edit-location" type="text" maxlength="100"
+                        class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-100">
+                </div>
+
+                <p id="header-profile-message" class="hidden text-sm" role="status"></p>
+
+                <div class="flex justify-end gap-3 pt-2">
+                    <button id="cancel-edit-btn" type="button"
+                        class="px-4 py-2.5 rounded-lg border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50">
+                        Cancel
+                    </button>
+
+                    <button id="save-profile-btn" type="submit"
+                        class="px-5 py-2.5 rounded-lg bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700 disabled:opacity-50">
+                        Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- About Me Edit Modal -->
+    
+<div id="edit-about-modal" class="hidden fixed inset-0 z-50 flex bg-slate-900/50 items-center justify-center p-4">
+
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+
+        <div class="flex items-center justify-between p-6 border-b border-slate-100">
+            <div>
+                <h3 class="text-lg font-bold text-slate-900">Edit </h3>
+                <p class="text-sm text-slate-500 mt-1">
+                    Update your personal information and profile links.
+                </p>
+            </div>
+
+            <button id="close-about-btn" type="button" class="text-slate-400 hover:text-slate-700">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <form id="edit-about-form" class="p-6 space-y-4">
+
+            <div>
+                <label for="edit-about-full-name" class="block text-sm font-medium text-slate-700 mb-1">
+                    Full Name
+                </label>
+                <input id="edit-about-full-name" type="text" maxlength="100" required
+                    class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-100">
+            </div>
+
+            <div>
+                <label for="edit-about-bio" class="block text-sm font-medium text-slate-700 mb-1">
+                    Bio
+                </label>
+                <textarea id="edit-about-bio" rows="4" maxlength="500"
+                    class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm resize-y focus:outline-none focus:ring-2 focus:ring-brand-100"></textarea>
+            </div>
+
+            <div>
+                <label for="edit-about-location" class="block text-sm font-medium text-slate-700 mb-1">
+                    Location
+                </label>
+                <input id="edit-about-location" type="text" maxlength="100"
+                    class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-100">
+            </div>
+
+            <div>
+                <label for="edit-about-website" class="block text-sm font-medium text-slate-700 mb-1">
+                    Website
+                </label>
+                <input id="edit-about-website" type="url" maxlength="255" placeholder="https://example.com"
+                    class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-100">
+            </div>
+
+            <div>
+                <label for="edit-about-github" class="block text-sm font-medium text-slate-700 mb-1">
+                    GitHub Profile
+                </label>
+                <input id="edit-about-github" type="url" maxlength="255" placeholder="https://github.com/username"
+                    class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-100">
+            </div>
+
+            <p id="about-profile-message" class="hidden text-sm" role="status"></p>
+
+            <div class="flex justify-end gap-3 pt-2">
+                <button id="cancel-about-btn" type="button"
+                    class="px-4 py-2.5 rounded-lg border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50">
+                    Cancel
+                </button>
+
+                <button id="save-about-btn" type="submit"
+                    class="px-5 py-2.5 rounded-lg bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700 disabled:opacity-50">
+                    Save Changes
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Skills & Interests Edit Modal -->
+<div id="edit-skills-modal"
+     class="hidden fixed inset-0 z-50 flex bg-slate-900/50 items-center justify-center p-4">
+
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg">
+
+        <div class="flex items-center justify-between p-6 border-b border-slate-100">
+            <div>
+                <h3 class="text-lg font-bold text-slate-900">
+                    Edit Skills & Interests
+                </h3>
+                <p class="text-sm text-slate-500 mt-1">
+                    Add your skills and interests, separated by commas.
+                </p>
+            </div>
+
+            <button id="close-skills-btn" type="button"
+                class="text-slate-400 hover:text-slate-700">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <form id="edit-skills-form" class="p-6 space-y-4">
+
+            <div>
+                <label for="edit-skills-input"
+                    class="block text-sm font-medium text-slate-700 mb-1">
+                    Skills
+                </label>
+                <textarea id="edit-skills-input" rows="4"
+                    placeholder="Python, HTML, CSS, JavaScript"
+                    class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-100"></textarea>
+            </div>
+
+            <div>
+                <label for="edit-interests-input"
+                    class="block text-sm font-medium text-slate-700 mb-1">
+                    Interests
+                </label>
+                <textarea id="edit-interests-input" rows="4"
+                    placeholder="Artificial Intelligence, Web Development"
+                    class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-100"></textarea>
+            </div>
+
+            <p id="skills-profile-message"
+                class="hidden text-sm" role="status"></p>
+
+            <div class="flex justify-end gap-3 pt-2">
+                <button id="cancel-skills-btn" type="button"
+                    class="px-4 py-2.5 rounded-lg border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50">
+                    Cancel
+                </button>
+
+                <button id="save-skills-btn" type="submit"
+                    class="px-5 py-2.5 rounded-lg bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700 disabled:opacity-50">
+                    Save Changes
+                </button>
+            </div>
+
+        </form>
+    </div>
+</div>
+<!-- End Skills & Interests Edit Modal -->
+
+
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/profile.js?v=4"></script>
+{% endblock %}
