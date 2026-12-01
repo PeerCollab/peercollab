@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models.project import Project
+from app.models.project_member import ProjectMember
 from app.models.course import Course
 from app.models.course_task import Task
 from app.models.notification import Notification
@@ -59,7 +60,15 @@ def dashboard_data(
 
     projects = (
         db.query(Project)
-        .filter(Project.owner_id == current_user.id)
+        .outerjoin(
+            ProjectMember,
+            Project.id == ProjectMember.project_id,
+        )
+        .filter(
+            (Project.owner_id == current_user.id)
+            | (ProjectMember.user_id == current_user.id)
+        )
+        .distinct()
         .order_by(Project.created_at.desc())
         .limit(3)
         .all()
