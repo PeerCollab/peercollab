@@ -318,6 +318,72 @@ project_id=project.id,
     assert new_owner_membership.role == "Designer"
 
 
+def test_transfer_ownership_when_previous_owner_has_no_membership(
+    client, db_session, test_user
+):
+    # Create a project owned by the test user
+    # Do not create a ProjectMember row for the owner
+    project = Project(
+        name="Missing Owner Membership Test",
+        description="Testing ownership transfer without owner membership",
+        type="Group",
+        status="Ongoing",
+        owner_id=test_user.id,
+    )
+    db_session.add(project)
+    db_session.commit()
+    db_session.refresh(project)
+
+    # Create an existing project member who will become the new owner
+    new_owner = User(
+        full_name="New Group Leader",
+        email="newgroupleader@example.com",
+        password_hash="test-password",
+    )
+    db_session.add(new_owner)
+    db_session.commit()
+    db_session.refresh(new_owner)
+
+    # Add only the new owner as a project member
+    db_session.add(
+        ProjectMember(
+            project_id=project.id,
+            user_id=new_owner.id,
+            role="Designer",
+        )
+    )
+    db_session.commit()
+
+    # Transfer ownership
+    response = client.put(
+        f"/api/projects/{project.id}/transfer-ownership/{new_owner.id}"
+    )
+
+    assert response.status_code == 200
+
+    # Confirm that ownership was transferred
+    db_session.refresh(project)
+    assert project.owner_id == new_owner.id
+
+    # Confirm that the previous owner was added as a Developer
+    previous_owner_membership = db_session.query(ProjectMember).filter_by(
+        project_id=project.id,
+        user_id=test_user.id,
+    ).first()
+
+    assert previous_owner_membership is not None
+    assert previous_owner_membership.role == "Developer"
+
+    # Confirm that the new owner remains a member
+    new_owner_membership = db_session.query(ProjectMember).filter_by(
+        project_id=project.id,
+        user_id=new_owner.id,
+    ).first()
+
+    assert new_owner_membership is not None
+    assert new_owner_membership.role == "Designer"
+
+
 def test_non_owner_cannot_transfer_ownership(
     client, db_session, test_user
 ):

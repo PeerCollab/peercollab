@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi import FastAPI, Request
 from pathlib import Path
 
-app = FastAPI(debug=True)
+app = FastAPI()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 

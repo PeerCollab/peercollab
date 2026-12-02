@@ -378,7 +378,16 @@ def transfer_project_ownership(
         ProjectMember.user_id == current_user.id,
     ).first()
 
-    previous_owner_membership.role = "Developer"
+    if previous_owner_membership:
+        previous_owner_membership.role = "Developer"
+    else:
+        db.add(
+            ProjectMember(
+                project_id=project_id,
+                user_id=current_user.id,
+                role="Developer",
+            )
+        )
 
     # Transfer ownership
     project.owner_id = new_owner_id
