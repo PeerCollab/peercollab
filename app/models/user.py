@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, DateTime
+from sqlalchemy import Column, Integer, String, DateTime, Boolean, true, false
 from sqlalchemy.sql import func
 from app.database import Base
 
@@ -16,3 +16,5 @@ class User(Base):
     profile_picture_path = Column(String(255), nullable=True)
     created_at = Column(DateTime, server_default=func.now())
     updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
+    is_active = Column(Boolean, nullable=False, default=True, server_default=true())
+    is_admin = Column(Boolean, nullable=False, default=False, server_default=false())
