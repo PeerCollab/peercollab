@@ -5,12 +5,15 @@ from pathlib import Path
 import uuid
 import shutil
 from fastapi.templating import Jinja2Templates
-from pydantic import BaseModel, Field
+from app.schemas.profile import (
+    HeaderProfileUpdate,
+    AboutProfileUpdate,
+    SkillsInterestsUpdate,
+)
 from sqlalchemy import func, select, inspect
 from sqlalchemy.orm import Session
-
 from app.database import get_db
-from app.models.user import User
+from app.models.user import User, UserSkill, UserInterest
 from app.models.project import Project
 from app.models.project_member import ProjectMember
 from app.utils.dependencies import get_current_user
@@ -19,23 +22,7 @@ from app.utils.dependencies import get_current_user
 router = APIRouter(tags=["User Profile"])
 
 templates = Jinja2Templates(directory="templates")
-
-
-class HeaderProfileUpdate(BaseModel):
-    full_name: str = Field(..., min_length=1, max_length=100)
-    location: str | None = Field(default=None, max_length=100)
-    role_position: str | None = Field(default=None, max_length=100)
-
-
-class AboutProfileUpdate(BaseModel):
-    full_name: str = Field(..., min_length=1, max_length=100)
-    location: str | None = Field(default=None, max_length=100)
-    website_url: str | None = Field(default=None, max_length=255)
-    github_url: str | None = Field(default=None, max_length=255)
-    bio: str | None = Field(default=None, max_length=500)
-class SkillsInterestsUpdate(BaseModel):
-    skills: list[str] = Field(default_factory=list)
-    interests: list[str] = Field(default_factory=list)
+MAX_PROFILE_IMAGE_SIZE = 2 * 1024 * 1024  # 2 MB
 
 # Display the profile HTML page.
 @router.get("/profile", include_in_schema=False)
@@ -94,6 +81,17 @@ def get_profile(
             )
         ).scalar_one()
 
+    skills = db.scalars(
+        select(UserSkill.skill).where(
+            UserSkill.user_id == current_user.id
+        )
+    ).all()
+
+    interests = db.scalars(
+        select(UserInterest.interest).where(
+            UserInterest.user_id == current_user.id
+        )
+    ).all()
     return {
         "id": current_user.id,
         "full_name": current_user.full_name,
@@ -102,8 +100,8 @@ def get_profile(
         "website_url": current_user.website_url,
         "github_url": current_user.github_url,
         "bio": current_user.bio,
-        "skills": current_user.skills or [],
-        "interests": current_user.interests or [],
+        "skills": skills,
+        "interests": interests,
         "role_position": current_user.role_position,
         "profile_picture_path": current_user.profile_picture_path,
         "created_at": current_user.created_at,
@@ -188,6 +186,7 @@ def update_profile_about(
     db.refresh(current_user)
 
     return {"message": "About Me section updated successfully."}
+
 # Update Skills and Interests.
 @router.put("/api/profile/skills-interests")
 def update_skills_interests(
@@ -195,22 +194,43 @@ def update_skills_interests(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    current_user.skills = [
+    skills = list(dict.fromkeys(
         skill.strip()
         for skill in profile_data.skills
-        if skill.strip()
-    ]
+        if skill and skill.strip()
+    ))
 
-    current_user.interests = [
+    interests = list(dict.fromkeys(
         interest.strip()
         for interest in profile_data.interests
-        if interest.strip()
-    ]
+        if interest and interest.strip()
+    ))
+
+    db.query(UserSkill).filter(
+        UserSkill.user_id == current_user.id
+    ).delete(synchronize_session=False)
+
+    db.query(UserInterest).filter(
+        UserInterest.user_id == current_user.id
+    ).delete(synchronize_session=False)
+
+    db.add_all([
+        UserSkill(user_id=current_user.id, skill=skill)
+        for skill in skills
+    ])
+
+    db.add_all([
+        UserInterest(user_id=current_user.id, interest=interest)
+        for interest in interests
+    ])
 
     db.commit()
-    db.refresh(current_user)
 
-    return {"message": "Skills and Interests updated successfully."}
+    return {
+        "message": "Skills and Interests updated successfully.",
+        "skills": skills,
+        "interests": interests,
+    }
 
 # Upload profile picture.
 @router.post("/api/profile/picture")
@@ -238,8 +258,22 @@ def upload_profile_picture(
             detail="Invalid image file extension.",
         )
 
+    # Check profile picture size (maximum 2 MB).
+    file.file.seek(0, 2)
+    file_size = file.file.tell()
+    file.file.seek(0)
+
+    if file_size > MAX_PROFILE_IMAGE_SIZE:
+        file.file.close()
+        raise HTTPException(
+            status_code=413,
+            detail="Image size is too large. Maximum allowed size is 2 MB.",
+        )
+
     filename = f"{uuid.uuid4().hex}{extension}"
     file_path = upload_folder / filename
+    # Keep the old picture path before updating the profile.
+    old_picture_path = current_user.profile_picture_path
 
     try:
         with file_path.open("wb") as buffer:
@@ -265,7 +299,18 @@ def upload_profile_picture(
 
     finally:
         file.file.close()
+    # Delete the old picture only after the new picture is saved successfully.
+    if (
+        old_picture_path
+        and old_picture_path.startswith("/static/uploads/profile_pictures/")
+    ):
+        old_picture_file = upload_folder / Path(old_picture_path).name
 
+        if old_picture_file != file_path and old_picture_file.exists():
+            try:
+                old_picture_file.unlink()
+            except OSError:
+                pass
     return {
         "message": "Profile picture updated successfully.",
         "profile_picture_path": current_user.profile_picture_path,

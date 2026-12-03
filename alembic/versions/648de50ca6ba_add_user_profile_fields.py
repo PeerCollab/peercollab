@@ -14,12 +14,11 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.add_column('users', sa.Column('website_url', sa.String(length=255), nullable=True))
-    op.add_column('users', sa.Column('skills', sa.JSON(), nullable=True))
-    op.add_column('users', sa.Column('interests', sa.JSON(), nullable=True))
+    op.add_column(
+        'users',
+        sa.Column('website_url', sa.String(length=255), nullable=True),
+    )
 
 
 def downgrade() -> None:
-    op.drop_column('users', 'interests')
-    op.drop_column('users', 'skills')
     op.drop_column('users', 'website_url')
