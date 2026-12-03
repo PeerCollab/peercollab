@@ -178,7 +178,7 @@ function renderTags(id, values, emptyMessage, fieldName, otherValues) {
             // Profile header.
             setText("profile-name", profile.full_name);
             setText("profile-role", profile.role_position);
-            setText("profile-location", profile.location);
+            setText("profile-location-text", profile.location);
 
             // Profile picture or initials.
             const avatar = document.getElementById("profile-avatar");
@@ -339,6 +339,12 @@ pictureInput.addEventListener("change", () => {
     const file = pictureInput.files[0];
 
     if (!file) {
+        picturePreview.classList.add("hidden");
+        return;
+    }
+        if (file.size > 2 * 1024 * 1024) {
+        alert("Image size is too large. Maximum allowed size is 2 MB.");
+        pictureInput.value = "";
         picturePreview.classList.add("hidden");
         return;
     }
