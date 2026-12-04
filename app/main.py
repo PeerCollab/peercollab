@@ -8,8 +8,9 @@ from app.routers import (
     chat,
     project_members,
     project_tasks,
+    project_files,
+    project_notifications,
 )
-
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 from fastapi import FastAPI, Request
@@ -28,7 +29,8 @@ app.include_router(projects.router)
 app.include_router(chat.router)
 app.include_router(project_members.router)
 app.include_router(project_tasks.router)
-
+app.include_router(project_notifications.router)
+app.include_router(project_files.router)
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 
 templates = Jinja2Templates(directory=BASE_DIR / "templates")
