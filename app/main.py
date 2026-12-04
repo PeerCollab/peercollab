@@ -1,14 +1,14 @@
-
 from app.routers import (
     auth,
-    dashboard,
+    chat,
     course,
     course_note,
     course_task,
-    projects,
-    chat,
-    project_tasks,
+    dashboard,
     project_files,
+    project_notifications,
+    project_tasks,
+    projects,
     profile,
 )
 from fastapi.templating import Jinja2Templates
@@ -35,6 +35,7 @@ app.include_router(course_task.router)
 app.include_router(projects.router)
 app.include_router(chat.router)
 app.include_router(project_tasks.router)
+app.include_router(project_notifications.router)
 app.include_router(project_files.router)
 app.include_router(profile.router)
 
