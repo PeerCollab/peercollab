@@ -77,7 +77,7 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
     if not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"Your account is deactivated. Contact the admin at {SUPPORT_EMAIL}.",
+            detail=f"Your account is deactivated. Contact admin at {SUPPORT_EMAIL}.",
         )
 
     access_token = create_access_token(data={"sub": str(user.id)})
