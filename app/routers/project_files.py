@@ -11,6 +11,7 @@ from app.models.project import Project
 from app.models.project_file import ProjectFile
 from app.models.user import User
 from app.schemas.project_files import ProjectFileOut
+from app.services.notifications import notify_project_members
 from app.utils.dependencies import get_current_user
 from app.utils.file_storage import (
     PREVIEW_TYPES,
@@ -96,6 +97,14 @@ def upload_file(
     )
     try:
         db.add(record)
+        notify_project_members(
+            db,
+            project_id=project_id,
+            project_owner_id=project.owner_id,
+            actor_id=current_user.id,
+            type="file_uploaded",
+            message=f'{current_user.full_name} uploaded "{original_filename}" to {project.name}.',
+        )
         db.commit()
         db.refresh(record)
     except Exception:

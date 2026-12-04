@@ -22,6 +22,7 @@ from app.schemas.projects import (
     ProjectOut,
     ProjectUpdate,
 )
+from app.services.notifications import notify_project_members
 from app.utils.dependencies import get_current_user
 
 router = APIRouter(tags=["Projects"])
@@ -221,6 +222,14 @@ def join_project(
             user_id=current_user.id,
             role="Member",
         )
+    )
+    notify_project_members(
+        db,
+        project_id=project.id,
+        project_owner_id=project.owner_id,
+        actor_id=current_user.id,
+        type="member_joined",
+        message=f"{current_user.full_name} joined {project.name}.",
     )
     try:
         db.commit()

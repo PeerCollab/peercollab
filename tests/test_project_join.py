@@ -14,6 +14,7 @@ from app.models import (
     course,
     course_note,
     course_task,
+    notification,
     project,
     project_member,
     project_task,
@@ -22,6 +23,7 @@ from app.models import (
 )  # noqa: F401
 from app.models.project import Project
 from app.models.project_member import ProjectMember
+from app.models.notification import Notification
 from app.models.user import User
 from app.routers.projects import (
     create_project,
@@ -109,6 +111,10 @@ def test_join_project_adds_membership_and_lists_project(project_context):
         .one()
     )
     assert membership.role == "Member"
+    notification = db.query(Notification).filter_by(user_id=owner.id).one()
+    assert notification.type == "member_joined"
+    assert notification.message == "Member joined Group project."
+    assert db.query(Notification).filter_by(user_id=member.id).count() == 0
 
     member_projects = get_my_projects(db, member)
     assert len(member_projects) == 1
