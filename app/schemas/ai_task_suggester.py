@@ -1,4 +1,3 @@
-from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 
 from app.schemas.course_task import PriorityEnum
@@ -25,9 +24,21 @@ class SuggestTasksRequest(BaseModel):
 class SuggestedTask(BaseModel):
     """A single task suggested by the AI."""
 
-    title: str
-    description: str
+    title: str = Field(min_length=1, max_length=100)
+    description: str = Field(max_length=500)
     priority: PriorityEnum
+
+    @field_validator("title", mode="before")
+    @classmethod
+    def trim_title(cls, value: object) -> object:
+        """Cut the title to the length allowed when saving."""
+        return value.strip()[:100] if isinstance(value, str) else value
+
+    @field_validator("description", mode="before")
+    @classmethod
+    def trim_description(cls, value: object) -> object:
+        """Cut the description to the length allowed when saving."""
+        return value.strip()[:500] if isinstance(value, str) else value
 
 
 class TaskSuggestionResult(BaseModel):
