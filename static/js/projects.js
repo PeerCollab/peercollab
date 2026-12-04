@@ -26,6 +26,8 @@
   // Delete modal
   const deleteModal = document.getElementById("delete-modal");
   const deleteError = document.getElementById("delete-error");
+  const deleteProjectName = document.getElementById("delete-project-name");
+  const deleteConfirmationInput = document.getElementById("delete-project-confirmation");
   const deleteCancelBtn = document.getElementById("delete-cancel-btn");
   const deleteConfirmBtn = document.getElementById("delete-confirm-btn");
 
@@ -646,10 +648,12 @@
     }
 
     deletingProjectId = project.id;
+    deleteProjectName.textContent = getProjectName(project);
+    deleteConfirmationInput.value = "";
 
     hideMessage(deleteError);
 
-    deleteConfirmBtn.disabled = false;
+    deleteConfirmBtn.disabled = true;
     deleteConfirmBtn.innerHTML = `
             <i data-lucide="trash-2" class="h-4 w-4"></i>
             Delete project
@@ -662,8 +666,16 @@
     closeModal(deleteModal);
   });
 
+  deleteConfirmationInput?.addEventListener("input", () => {
+    const project = projects.find(item => String(item.id) === String(deletingProjectId));
+    deleteConfirmBtn.disabled = !project
+      || deleteConfirmationInput.value.trim() !== getProjectName(project);
+  });
+
   deleteConfirmBtn?.addEventListener("click", async () => {
     if (deletingProjectId === null) return;
+    const project = projects.find(item => String(item.id) === String(deletingProjectId));
+    if (!project || deleteConfirmationInput.value.trim() !== getProjectName(project)) return;
 
     hideMessage(deleteError);
 
@@ -675,7 +687,10 @@
         `/api/projects/${encodeURIComponent(deletingProjectId)}`,
         {
           method: "DELETE",
-          headers: authHeaders()
+          headers: authHeaders(),
+          body: JSON.stringify({
+            confirmation_name: deleteConfirmationInput.value.trim()
+          })
         }
       );
 
@@ -707,7 +722,11 @@
         error.message || "Something went wrong while deleting the project."
       );
     } finally {
-      deleteConfirmBtn.disabled = false;
+      const currentProject = projects.find(
+        item => String(item.id) === String(deletingProjectId)
+      );
+      deleteConfirmBtn.disabled = !currentProject
+        || deleteConfirmationInput.value.trim() !== getProjectName(currentProject);
       deleteConfirmBtn.innerHTML = `
                 <i data-lucide="trash-2" class="h-4 w-4"></i>
                 Delete project

@@ -208,9 +208,17 @@
             </h2>
             <p id="delete-description"
                class="mt-2 text-sm leading-6 text-slate-500">
-                Are you sure you want to delete this project? This action cannot be undone.
+                This permanently deletes the project and its tasks, files, messages, and members. Type
+                <strong id="delete-project-name" class="break-all text-slate-900"></strong> to confirm.
             </p>
         </div>
+        <label class="mt-4 block">
+            <span class="sr-only">Type the project name to confirm deletion</span>
+            <input id="delete-project-confirmation"
+                   type="text"
+                   autocomplete="off"
+                   class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none transition focus:border-red-500 focus:ring-2 focus:ring-red-100">
+        </label>
     </div>
     <!-- DELETE ERROR MESSAGE -->
     <p id="delete-error"
@@ -227,7 +235,8 @@
         </button>
         <button id="delete-confirm-btn"
                 type="button"
-                class="inline-flex items-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700">
+                disabled
+                class="inline-flex items-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50">
             <i data-lucide="trash-2" class="h-4 w-4"></i>
             Delete project
         </button>

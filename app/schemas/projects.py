@@ -37,6 +37,20 @@ class ProjectListOut(ProjectOut):
     is_owner: bool
 
 
+class ProjectOverviewOut(ProjectOut):
+    is_owner: bool
+    total_tasks: int
+    to_do_tasks: int
+    doing_tasks: int
+    done_tasks: int
+    member_count: int
+    progress_percentage: float
+
+
+class ProjectDeleteConfirmation(BaseModel):
+    confirmation_name: str = Field(min_length=1, max_length=100)
+
+
 class ProjectJoin(BaseModel):
     invite_code: str = Field(
         min_length=8,

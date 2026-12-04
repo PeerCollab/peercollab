@@ -1,3 +1,4 @@
+import logging
 import secrets
 import string
 from pathlib import Path
@@ -6,28 +7,36 @@ from typing import List
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import or_
+from sqlalchemy import case, delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.models.chat import Message
+from app.models.notification import Notification
 from app.models.project import Project
+from app.models.project_file import ProjectFile
 from app.models.project_member import ProjectMember
+from app.models.project_task import ProjectTask
+from app.models.task_comment import TaskComment
 from app.models.user import User
-# "error"
 from app.schemas.projects import (
     ProjectCreate,
+    ProjectDeleteConfirmation,
     ProjectJoin,
     ProjectListOut,
+    ProjectOverviewOut,
     ProjectOut,
     ProjectUpdate,
 )
 from app.services.notifications import notify_project_members
 from app.utils.dependencies import get_current_user
+from app.utils.file_storage import delete_stored_file
 
 router = APIRouter(tags=["Projects"])
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 templates = Jinja2Templates(directory=BASE_DIR / "templates")
+logger = logging.getLogger(__name__)
 
 
 def generate_invite_code(db: Session) -> str:
@@ -63,6 +72,37 @@ def get_project_for_member(project_id: int, db: Session, user: User) -> Project:
         if membership is None:
             raise HTTPException(status_code=403, detail="Not allowed")
     return project
+
+
+def delete_project_data(project: Project, db: Session) -> None:
+    stored_files = db.execute(
+        select(ProjectFile.storage_uuid, ProjectFile.original_filename).where(
+            ProjectFile.project_id == project.id
+        )
+    ).all()
+
+    task_ids = select(ProjectTask.id).where(ProjectTask.project_id == project.id)
+    db.execute(delete(TaskComment).where(TaskComment.task_id.in_(task_ids)))
+    db.execute(delete(ProjectTask).where(ProjectTask.project_id == project.id))
+    db.execute(delete(Message).where(Message.project_id == project.id))
+    db.execute(delete(ProjectFile).where(ProjectFile.project_id == project.id))
+    db.execute(delete(ProjectMember).where(ProjectMember.project_id == project.id))
+    db.execute(delete(Notification).where(Notification.project_id == project.id))
+    db.delete(project)
+    db.commit()
+
+    failed_files = []
+    for storage_uuid, original_filename in stored_files:
+        try:
+            delete_stored_file(storage_uuid, original_filename)
+        except OSError:
+            logger.exception("Could not remove stored file %s", storage_uuid)
+            failed_files.append(storage_uuid)
+    if failed_files:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Project was deleted, but some stored files could not be removed.",
+        )
 
 
 # ---------- PAGES (HTML) ----------
@@ -261,6 +301,69 @@ def get_project(
     return get_project_for_member(project_id, db, current_user)
 
 
+@router.get(
+    "/api/projects/{project_id}/overview",
+    response_model=ProjectOverviewOut,
+)
+def get_project_overview(
+    project_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    project = get_project_for_member(project_id, db, current_user)
+    counts = db.execute(
+        select(
+            func.count(ProjectTask.id),
+            func.sum(case((ProjectTask.status == "To Do", 1), else_=0)),
+            func.sum(case((ProjectTask.status == "Doing", 1), else_=0)),
+            func.sum(case((ProjectTask.status == "Done", 1), else_=0)),
+        ).where(ProjectTask.project_id == project_id)
+    ).one()
+    total_tasks, to_do_tasks, doing_tasks, done_tasks = (
+        int(value or 0) for value in counts
+    )
+    member_ids = set(
+        db.execute(
+            select(ProjectMember.user_id).where(
+                ProjectMember.project_id == project_id
+            )
+        ).scalars()
+    )
+    member_ids.add(project.owner_id)
+
+    return {
+        **ProjectOut.model_validate(project).model_dump(),
+        "is_owner": project.owner_id == current_user.id,
+        "total_tasks": total_tasks,
+        "to_do_tasks": to_do_tasks,
+        "doing_tasks": doing_tasks,
+        "done_tasks": done_tasks,
+        "member_count": len(member_ids),
+        "progress_percentage": (
+            done_tasks / total_tasks * 100 if total_tasks else 0
+        ),
+    }
+
+
+@router.post("/api/projects/{project_id}/invite-code", response_model=ProjectOut)
+def generate_project_invite_code(
+    project_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    project = get_owned_project(project_id, db, current_user)
+    if project.type != "Group":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invite codes are only available for group projects",
+        )
+    if not project.invite_code:
+        project.invite_code = generate_invite_code(db)
+        db.commit()
+        db.refresh(project)
+    return project
+
+
 @router.patch("/api/projects/{project_id}", response_model=ProjectOut)
 def update_project(
     project_id: int,
@@ -289,10 +392,15 @@ def update_project(
 @router.delete("/api/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_project(
     project_id: int,
+    confirmation: ProjectDeleteConfirmation,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     project = get_owned_project(project_id, db, current_user)
-    db.delete(project)
-    db.commit()
+    if confirmation.confirmation_name.strip() != project.name:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Project name does not match",
+        )
+    delete_project_data(project, db)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

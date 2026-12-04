@@ -1,6 +1,55 @@
 {% extends "project/project_base.html" %}
 
 {% block project_content %}
+<section class="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-4">
+                <h2 class="text-lg font-semibold text-slate-900">Task progress</h2>
+                <strong id="overview-progress-value" class="text-xl font-bold text-brand-700">0%</strong>
+            </div>
+            <div id="overview-progress-bar" role="progressbar" aria-label="Completed tasks"
+                aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"
+                class="mt-3 h-3 overflow-hidden rounded-full bg-slate-100">
+                <div id="overview-progress-fill" class="h-full rounded-full bg-brand-600 transition-all" style="width: 0%"></div>
+            </div>
+            <p id="overview-progress-note" class="mt-2 text-xs text-slate-500">No tasks yet.</p>
+        </div>
+        <div class="hidden shrink-0 gap-2" id="overview-owner-actions">
+            <button id="edit-project-button" type="button"
+                class="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
+                <i data-lucide="pencil" class="h-4 w-4"></i> Edit details
+            </button>
+            <button id="delete-project-button" type="button"
+                class="inline-flex items-center gap-2 rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50">
+                <i data-lucide="trash-2" class="h-4 w-4"></i> Delete project
+            </button>
+        </div>
+    </div>
+    <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
+        <div class="rounded-lg bg-slate-50 p-3">
+            <p class="text-xs font-medium text-slate-500">Total tasks</p>
+            <strong id="overview-total-tasks" class="mt-1 block text-xl text-slate-900">0</strong>
+        </div>
+        <div class="rounded-lg bg-slate-50 p-3">
+            <p class="text-xs font-medium text-slate-500">To do</p>
+            <strong id="overview-to-do-tasks" class="mt-1 block text-xl text-slate-900">0</strong>
+        </div>
+        <div class="rounded-lg bg-slate-50 p-3">
+            <p class="text-xs font-medium text-slate-500">Doing</p>
+            <strong id="overview-doing-tasks" class="mt-1 block text-xl text-slate-900">0</strong>
+        </div>
+        <div class="rounded-lg bg-slate-50 p-3">
+            <p class="text-xs font-medium text-slate-500">Done</p>
+            <strong id="overview-done-tasks" class="mt-1 block text-xl text-slate-900">0</strong>
+        </div>
+        <div class="rounded-lg bg-slate-50 p-3">
+            <p class="text-xs font-medium text-slate-500">Members</p>
+            <strong id="overview-member-count" class="mt-1 block text-xl text-slate-900">0</strong>
+        </div>
+    </div>
+</section>
+
 <div class="mt-6 grid gap-4 sm:grid-cols-3">
     <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <div class="flex items-center justify-between">
@@ -66,11 +115,6 @@
         <p id="collaboration-description" class="mt-2 text-sm leading-6 text-brand-100">
             Project collaboration details will appear here.
         </p>
-        <div id="project-invite" class="mt-5 hidden rounded-lg border border-brand-300 bg-brand-700/40 p-4">
-            <p class="text-xs font-semibold uppercase tracking-wide text-brand-100">Invite code</p>
-            <p id="project-invite-code" class="mt-1 font-mono text-lg font-semibold tracking-wider text-white"></p>
-            <p class="mt-1 text-xs text-brand-100">Share this code with teammates to invite them.</p>
-        </div>
         <div class="mt-6 flex flex-wrap gap-2">
             <a href="/projects/{{ project_id }}?tab=kanban"
                 class="inline-flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-brand-700 transition hover:bg-brand-50">
@@ -131,4 +175,60 @@
         </div>
     </div>
 </section>
+
+<div id="edit-project-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/40 p-4"
+    role="dialog" aria-modal="true" aria-labelledby="edit-project-title">
+    <form id="edit-project-form" class="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
+        <div class="flex items-start justify-between gap-4">
+            <div>
+                <h2 id="edit-project-title" class="text-lg font-semibold text-slate-900">Edit project details</h2>
+                <p class="mt-1 text-sm text-slate-500">Update the project name and description.</p>
+            </div>
+            <button id="close-edit-project" type="button" aria-label="Close"
+                class="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+                <i data-lucide="x" class="h-4 w-4"></i>
+            </button>
+        </div>
+        <div id="edit-project-error" role="alert" class="mt-4 hidden rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"></div>
+        <label class="mt-5 block">
+            <span class="text-sm font-semibold text-slate-700">Project name</span>
+            <input id="edit-project-name" type="text" maxlength="100" required
+                class="mt-2 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100">
+        </label>
+        <label class="mt-4 block">
+            <span class="text-sm font-semibold text-slate-700">Description</span>
+            <textarea id="edit-project-description" rows="4"
+                class="mt-2 w-full resize-y rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"></textarea>
+        </label>
+        <div class="mt-6 flex justify-end gap-2">
+            <button id="cancel-edit-project" type="button"
+                class="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+            <button id="save-edit-project" type="submit"
+                class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60">Save changes</button>
+        </div>
+    </form>
+</div>
+
+<div id="delete-project-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/40 p-4"
+    role="dialog" aria-modal="true" aria-labelledby="delete-project-title">
+    <form id="delete-project-form" class="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
+        <h2 id="delete-project-title" class="text-lg font-semibold text-slate-900">Delete project?</h2>
+        <p class="mt-2 text-sm leading-6 text-slate-600">
+            This permanently removes the project, tasks, files, messages, and members. Type
+            <strong id="delete-project-name" class="break-all text-slate-900"></strong> to confirm.
+        </p>
+        <div id="delete-project-error" role="alert" class="mt-4 hidden rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"></div>
+        <label class="mt-4 block">
+            <span class="sr-only">Type the project name to confirm deletion</span>
+            <input id="delete-project-confirmation" type="text" autocomplete="off"
+                class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100">
+        </label>
+        <div class="mt-6 flex justify-end gap-2">
+            <button id="cancel-delete-project" type="button"
+                class="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+            <button id="confirm-delete-project" type="submit" disabled
+                class="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50">Delete project</button>
+        </div>
+    </form>
+</div>
 {% endblock %}
