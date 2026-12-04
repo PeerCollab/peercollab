@@ -8,6 +8,10 @@
             <p class="text-sm text-slate-400">Track project tasks from To Do to Done.</p>
         </div>
         <div class="flex items-center gap-2">
+            <button id="open-ai-suggestions" type="button"
+                class="inline-flex items-center gap-2 rounded-lg border border-brand-200 bg-brand-50 px-4 py-2.5 text-sm font-semibold text-brand-700 shadow-sm transition-colors hover:bg-brand-100">
+                <i data-lucide="sparkles" class="h-4 w-4"></i> Suggest Tasks
+            </button>
             <button id="open-filter" type="button"
                 class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700">
                 <i data-lucide="filter" class="h-4 w-4"></i> Filter
@@ -47,6 +51,56 @@
         {% endfor %}
     </div>
 </section>
+
+<div id="ai-task-suggester-modal" data-modal
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 p-4">
+    <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-xl" role="dialog"
+        aria-modal="true" aria-labelledby="ai-task-suggester-heading">
+        <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+            <div>
+                <h3 id="ai-task-suggester-heading" class="text-base font-semibold text-slate-900">Suggest project tasks</h3>
+                <p class="mt-1 text-sm text-slate-500">Describe your project, then choose which tasks to add.</p>
+            </div>
+            <button type="button" data-close-modal="ai-task-suggester-modal" aria-label="Close"
+                class="text-slate-400 transition-colors hover:text-slate-600">
+                <i data-lucide="x" class="h-5 w-5"></i>
+            </button>
+        </div>
+
+        <form id="ai-task-suggester-form" class="space-y-4 px-5 py-4">
+            <div>
+                <label for="ai-project-description" class="mb-1.5 block text-sm font-medium text-slate-700">
+                    Project description <span class="text-red-500">*</span>
+                </label>
+                <textarea id="ai-project-description" name="project_description" required minlength="20" maxlength="2000"
+                    rows="4" placeholder="Briefly describe your project and its goals..."
+                    class="w-full resize-y rounded-lg border border-slate-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+                <p class="mt-1 text-xs text-slate-500">Enter at least 20 characters.</p>
+            </div>
+
+            <div id="ai-suggester-error" role="alert"
+                class="hidden rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"></div>
+            <div id="ai-suggested-tasks" class="hidden space-y-3" aria-live="polite"></div>
+
+            <div class="flex flex-col-reverse justify-between gap-2 pt-1 sm:flex-row">
+                <button type="button" data-close-modal="ai-task-suggester-modal"
+                    class="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50">
+                    Cancel
+                </button>
+                <div class="flex flex-col-reverse gap-2 sm:flex-row">
+                    <button id="ai-generate-button" type="submit"
+                        class="rounded-lg border border-brand-200 bg-brand-50 px-4 py-2.5 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-100 disabled:opacity-60">
+                        Generate suggestions
+                    </button>
+                    <button id="ai-add-selected-button" type="button" disabled
+                        class="rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60">
+                        Add selected to To Do
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
 
 <div id="create-task-modal" data-modal
     class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 p-4">
@@ -239,6 +293,7 @@
 {% block scripts %}
 <script src="/static/js/project_detail.js?v=2" defer></script>
 <script src="/static/js/kanban.js?v=1" defer></script>
+<script src="/static/js/kanban_ai_suggestions.js?v=1" defer></script>
 <script src="/static/js/kanban_create.js?v=1" defer></script>
 <script src="/static/js/kanban_edit.js?v=1" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js" defer></script>
