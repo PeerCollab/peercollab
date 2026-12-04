@@ -38,7 +38,7 @@ const skillsMessage = document.getElementById("skills-profile-message");
 const skillsInput = document.getElementById("edit-skills-input");
 const interestsInput = document.getElementById("edit-interests-input");
     // Send authenticated requests to the backend.
-    async function apiRequest(url, options = {}) {
+        async function apiRequest(url, options = {}) {
         const headers = {
             Authorization: `Bearer ${token}`,
             ...(options.headers || {})
@@ -59,15 +59,37 @@ const interestsInput = document.getElementById("edit-interests-input");
             throw new Error("Your session has expired. Please log in again.");
         }
 
-        const data = await response.json();
+        const responseText = await response.text();
+
+        let data = {};
+
+        try {
+            data = responseText ? JSON.parse(responseText) : {};
+        } catch {
+            data = {};
+        }
 
         if (!response.ok) {
-            throw new Error(data.detail || "Unable to complete the request.");
+            let errorMessage = "Unable to complete the request.";
+
+            if (Array.isArray(data.detail)) {
+                errorMessage = data.detail
+                    .map(error => error.msg)
+                    .filter(Boolean)
+                    .join("; ");
+            } else if (typeof data.detail === "string") {
+                errorMessage = data.detail;
+            } else if (typeof data.message === "string") {
+                errorMessage = data.message;
+            } else if (responseText && !data.detail) {
+                errorMessage = responseText;
+            }
+
+            throw new Error(errorMessage);
         }
 
         return data;
     }
-
     // Display text safely without inserting HTML.
     function setText(id, value, fallback = "—") {
         const element = document.getElementById(id);
@@ -450,13 +472,25 @@ if (pictureInput.files.length > 0) {
     aboutForm.addEventListener("submit", async (event) => {
         event.preventDefault();
 
+                const githubUrl = document.getElementById("edit-about-github").value.trim();
+
+        const githubPattern = /^https:\/\/github\.com\/[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/;
+
+        if (githubUrl && !githubPattern.test(githubUrl)) {
+            aboutMessage.classList.remove("hidden");
+            aboutMessage.textContent =
+                "Enter a valid GitHub profile URL, e.g. https://github.com/username";
+            aboutMessage.className = "text-sm text-red-600";
+            return;
+        }
+
         const updatedAbout = {
-    full_name: document.getElementById("edit-about-full-name").value.trim(),
-    bio: document.getElementById("edit-about-bio").value.trim() || null,
-    location: document.getElementById("edit-about-location").value.trim() || null,
-    website_url: document.getElementById("edit-about-website").value.trim() || null,
-    github_url: document.getElementById("edit-about-github").value.trim() || null
-};
+            full_name: document.getElementById("edit-about-full-name").value.trim(),
+            bio: document.getElementById("edit-about-bio").value.trim() || null,
+            location: document.getElementById("edit-about-location").value.trim() || null,
+            website_url: document.getElementById("edit-about-website").value.trim() || null,
+            github_url: githubUrl || null
+        };
 
         aboutSaveButton.disabled = true;
         aboutMessage.classList.remove("hidden");

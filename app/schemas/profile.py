@@ -1,4 +1,6 @@
-from pydantic import BaseModel, Field
+import re
+from typing import Annotated
+from pydantic import BaseModel, Field, field_validator
 
 
 class HeaderProfileUpdate(BaseModel):
@@ -14,7 +16,28 @@ class AboutProfileUpdate(BaseModel):
     github_url: str | None = Field(default=None, max_length=255)
     bio: str | None = Field(default=None, max_length=500)
 
+    @field_validator("github_url")
+    @classmethod
+    def validate_github_url(cls, value):
+        if value is None or not value.strip():
+            return None
+
+        value = value.strip()
+
+        pattern = r"^https://github\.com/[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$"
+
+        if not re.fullmatch(pattern, value):
+            raise ValueError(
+                "Enter a valid GitHub profile URL, e.g. https://github.com/username"
+            )
+
+        return value
+
 
 class SkillsInterestsUpdate(BaseModel):
-    skills: list[str] = Field(default_factory=list)
-    interests: list[str] = Field(default_factory=list)
+    skills: list[Annotated[str, Field(max_length=100)]] = Field(
+        default_factory=list
+    )
+    interests: list[Annotated[str, Field(max_length=100)]] = Field(
+        default_factory=list
+    )

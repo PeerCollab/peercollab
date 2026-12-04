@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.user import User, UserSkill, UserInterest
 from app.models.project import Project
+from app.models.project_file import ProjectFile
 from app.models.project_member import ProjectMember
 from app.utils.dependencies import get_current_user
 
@@ -58,9 +59,18 @@ def get_profile(
         )
     ).scalar_one()
 
-    # Check which database tables exist.
+        # Check which database tables exist.
     inspector = inspect(db.bind)
     existing_tables = inspector.get_table_names()
+
+    # Count files uploaded by this user.
+    shared_files_count = 0
+    if "project_files" in existing_tables:
+        shared_files_count = db.execute(
+            select(func.count(ProjectFile.id)).where(
+                ProjectFile.uploaded_by_id == current_user.id
+            )
+        ).scalar_one()
 
     # Count completed project tasks if the table exists.
     completed_tasks_count = 0
@@ -108,7 +118,7 @@ def get_profile(
         "statistics": {
             "projects": project_count,
             "completed_tasks": completed_tasks_count,
-            "shared_files": 0,
+            "shared_files": shared_files_count,
             "messages": messages_count,
         },
     }
@@ -194,17 +204,23 @@ def update_skills_interests(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    skills = list(dict.fromkeys(
-        skill.strip()
-        for skill in profile_data.skills
-        if skill and skill.strip()
-    ))
+    skills = []
+    seen_skills = set()
 
-    interests = list(dict.fromkeys(
-        interest.strip()
-        for interest in profile_data.interests
-        if interest and interest.strip()
-    ))
+    for skill in profile_data.skills:
+        cleaned_skill = skill.strip()
+        if cleaned_skill and cleaned_skill.casefold() not in seen_skills:
+            seen_skills.add(cleaned_skill.casefold())
+            skills.append(cleaned_skill)
+
+    interests = []
+    seen_interests = set()
+
+    for interest in profile_data.interests:
+        cleaned_interest = interest.strip()
+        if cleaned_interest and cleaned_interest.casefold() not in seen_interests:
+            seen_interests.add(cleaned_interest.casefold())
+            interests.append(cleaned_interest)
 
     db.query(UserSkill).filter(
         UserSkill.user_id == current_user.id
