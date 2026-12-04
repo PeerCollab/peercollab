@@ -130,8 +130,20 @@
 </div>
 <script src="/static/js/passwordToggle.js"></script>
 <script>
-  if (localStorage.getItem("access_token")) {
-    window.location.replace("/dashboard");
+  const savedToken = localStorage.getItem("access_token");
+  if (savedToken) {
+    fetch("/auth/me", { headers: { Authorization: `Bearer ${savedToken}` } })
+      .then((response) => {
+        if (!response.ok) {
+          localStorage.removeItem("access_token");
+          return null;
+        }
+        return response.json();
+      })
+      .then((me) => {
+        window.location.href = data.is_admin ? "/admin/dashboard" : "/dashboard";
+      })
+      .catch(() => {});
   }
 
   const form = document.getElementById("register-form");
