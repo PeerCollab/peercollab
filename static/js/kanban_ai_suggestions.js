@@ -167,7 +167,7 @@
     }
   });
 
-  // Save selected suggestions, reload the board, and close the modal.
+  // Save selected suggestions, then refresh the board independently.
   addButton.addEventListener("click", async () => {
     const selected = selectedSuggestions();
     if (!selected.length || busy) return;
@@ -181,10 +181,22 @@
         method: "POST",
         body: JSON.stringify({ tasks: selected }),
       });
-      await K.loadBoard();
-      K.closeModal(modalId);
     } catch (error) {
       showError(error instanceof Error ? error.message : "Could not add the selected tasks.");
+      busy = false;
+      generateButton.disabled = false;
+      updateAddButton();
+      return;
+    }
+
+    K.closeModal(modalId);
+    try {
+      const refreshed = await K.loadBoard();
+      if (refreshed === false) {
+        K.showError("Tasks were added, but the board couldn't refresh. Reload the page to see them.");
+      }
+    } catch {
+      K.showError("Tasks were added, but the board couldn't refresh. Reload the page to see them.");
     } finally {
       busy = false;
       generateButton.disabled = false;

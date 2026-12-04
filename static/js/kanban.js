@@ -274,9 +274,11 @@
       state.projectOwnerId = project ? project.owner_id : null;
       render();
       document.dispatchEvent(new CustomEvent("kanban:loaded"));
+      return true;
     } catch (error) {
       showError(error instanceof Error ? error.message : "Could not load the board. Please try again.");
       console.error("Loading board failed:", error);
+      return false;
     }
   }
 
