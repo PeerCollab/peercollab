@@ -1,7 +1,10 @@
+from app.models.course import Course
+from app.models.course_task import Task
 from app.models.project_task import ProjectTask
 from app.models.chat import Message
 from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File
 from pathlib import Path
+BASE_DIR = Path(__file__).resolve().parents[2]
 import uuid
 import shutil
 from fastapi.templating import Jinja2Templates
@@ -18,11 +21,13 @@ from app.models.project import Project
 from app.models.project_file import ProjectFile
 from app.models.project_member import ProjectMember
 from app.utils.dependencies import get_current_user
+import imghdr
+
 
 
 router = APIRouter(tags=["User Profile"])
 
-templates = Jinja2Templates(directory="templates")
+templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 MAX_PROFILE_IMAGE_SIZE = 2 * 1024 * 1024  # 2 MB
 
 # Display the profile HTML page.
@@ -59,28 +64,17 @@ def get_profile(
         )
     ).scalar_one()
 
-        # Check which database tables exist.
+    # Check which database tables exist.
     inspector = inspect(db.bind)
     existing_tables = inspector.get_table_names()
 
-    # Count files uploaded by this user.
-    shared_files_count = 0
-    if "project_files" in existing_tables:
-        shared_files_count = db.execute(
-            select(func.count(ProjectFile.id)).where(
-                ProjectFile.uploaded_by_id == current_user.id
-            )
-        ).scalar_one()
-
     # Count completed project tasks if the table exists.
-    completed_tasks_count = 0
-    if "project_tasks" in existing_tables:
-        completed_tasks_count = db.execute(
-            select(func.count(ProjectTask.id)).where(
-                ProjectTask.assignee_id == current_user.id,
-                ProjectTask.status == "Done",
-            )
-        ).scalar_one()
+    completed_tasks_count = db.query(Task).join(
+    Course, Task.course_id == Course.id
+).filter(
+    Course.owner_id == current_user.id,
+    func.lower(func.trim(Task.status)) == "done",
+).count()
 
     # Count messages if the table exists.
     messages_count = 0
@@ -91,6 +85,14 @@ def get_profile(
             )
         ).scalar_one()
 
+        # Count files uploaded by this user.
+    shared_files_count = 0
+    if "project_files" in existing_tables:
+        shared_files_count = db.execute(
+            select(func.count(ProjectFile.id)).where(
+                ProjectFile.uploaded_by_id == current_user.id
+            )
+        ).scalar_one()
     skills = db.scalars(
         select(UserSkill.skill).where(
             UserSkill.user_id == current_user.id
@@ -182,15 +184,52 @@ def update_profile_about(
         if profile_data.location is not None else None
     )
 
-    current_user.website_url = (
-        profile_data.website_url.strip() or None
-        if profile_data.website_url is not None else None
+        # Validate website URL.
+    website_url = (
+        profile_data.website_url.strip()
+        if profile_data.website_url else None
     )
 
-    current_user.github_url = (
-        profile_data.github_url.strip() or None
-        if profile_data.github_url is not None else None
-    )
+    if website_url:
+        from urllib.parse import urlparse
+
+        parsed_website = urlparse(website_url)
+
+        if (
+            parsed_website.scheme not in ["http", "https"]
+            or not parsed_website.netloc
+        ):
+            raise HTTPException(
+                status_code=422,
+                detail="Invalid website address. Please enter a valid URL starting with http:// or https://",
+            )
+
+    current_user.website_url = website_url
+
+    # Validate and normalize GitHub profile URL.
+    github_url = profile_data.github_url.strip() if profile_data.github_url else None
+
+    if github_url:
+        from urllib.parse import urlparse
+
+        parsed_url = urlparse(github_url)
+        path_parts = [part for part in parsed_url.path.split("/") if part]
+
+        if (
+            parsed_url.scheme != "https"
+            or parsed_url.netloc.lower() not in ["github.com", "www.github.com"]
+            or len(path_parts) != 1
+            or parsed_url.query
+            or parsed_url.fragment
+        ):
+            raise HTTPException(
+                status_code=422,
+                detail="Invalid GitHub address. Please enter https://github.com/username",
+            )
+
+        github_url = github_url.rstrip("/")
+
+    current_user.github_url = github_url
 
     db.commit()
     db.refresh(current_user)
@@ -204,23 +243,31 @@ def update_skills_interests(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+        # Remove duplicate skills (case-insensitive).
     skills = []
     seen_skills = set()
 
     for skill in profile_data.skills:
-        cleaned_skill = skill.strip()
-        if cleaned_skill and cleaned_skill.casefold() not in seen_skills:
-            seen_skills.add(cleaned_skill.casefold())
-            skills.append(cleaned_skill)
+        if skill and skill.strip():
+            cleaned_skill = skill.strip()
+            normalized_skill = cleaned_skill.casefold()
 
+            if normalized_skill not in seen_skills:
+                skills.append(cleaned_skill)
+                seen_skills.add(normalized_skill)
+
+    # Remove duplicate interests (case-insensitive).
     interests = []
     seen_interests = set()
 
     for interest in profile_data.interests:
-        cleaned_interest = interest.strip()
-        if cleaned_interest and cleaned_interest.casefold() not in seen_interests:
-            seen_interests.add(cleaned_interest.casefold())
-            interests.append(cleaned_interest)
+        if interest and interest.strip():
+            cleaned_interest = interest.strip()
+            normalized_interest = cleaned_interest.casefold()
+
+            if normalized_interest not in seen_interests:
+                interests.append(cleaned_interest)
+                seen_interests.add(normalized_interest)
 
     db.query(UserSkill).filter(
         UserSkill.user_id == current_user.id
@@ -263,7 +310,7 @@ def upload_profile_picture(
             detail="Only JPG, PNG and WEBP images are allowed.",
         )
 
-    upload_folder = Path("static/uploads/profile_pictures")
+    upload_folder = BASE_DIR / "static" / "uploads" / "profile_pictures"
     upload_folder.mkdir(parents=True, exist_ok=True)
 
     extension = Path(file.filename or "").suffix.lower()
@@ -272,6 +319,23 @@ def upload_profile_picture(
         raise HTTPException(
             status_code=400,
             detail="Invalid image file extension.",
+        )
+        # Verify the actual image content.
+    file.file.seek(0)
+    image_type = imghdr.what(file.file)
+    file.file.seek(0)
+
+    expected_types = {
+        ".jpg": "jpeg",
+        ".jpeg": "jpeg",
+        ".png": "png",
+        ".webp": "webp",
+    }
+
+    if image_type != expected_types.get(extension):
+        raise HTTPException(
+            status_code=400,
+            detail="The uploaded file is not a valid image.",
         )
 
     # Check profile picture size (maximum 2 MB).
@@ -282,7 +346,7 @@ def upload_profile_picture(
     if file_size > MAX_PROFILE_IMAGE_SIZE:
         file.file.close()
         raise HTTPException(
-            status_code=413,
+            status_code=400,
             detail="Image size is too large. Maximum allowed size is 2 MB.",
         )
 
