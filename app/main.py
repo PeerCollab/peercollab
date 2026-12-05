@@ -1,20 +1,30 @@
+from app.routers import auth, dashboard, course, course_note, course_task, projects, chat, project_tasks, project_files, admin
 from app.routers import (
     auth,
-    dashboard,
+    chat,
     course,
     course_note,
     course_task,
-    projects,
-    chat,
-    project_members,
-    project_tasks,
+    dashboard,
     project_files,
     project_notifications,
+    project_tasks,
+    projects,
+    ai_task_suggester,
+    project_members,
 )
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 from fastapi import FastAPI, Request
 from pathlib import Path
+
+
+app = FastAPI(debug=True)
+
+
+@app.get("/")
+async def root():
+    return {"message": "Hello World"}
 
 app = FastAPI()
 
@@ -31,6 +41,8 @@ app.include_router(project_members.router)
 app.include_router(project_tasks.router)
 app.include_router(project_notifications.router)
 app.include_router(project_files.router)
+app.include_router(admin.router)
+app.include_router(ai_task_suggester.router)
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 
 templates = Jinja2Templates(directory=BASE_DIR / "templates")
