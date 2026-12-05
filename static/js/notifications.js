@@ -11,6 +11,7 @@
   const pageError = document.getElementById("notifications-page-error");
   const pageMarkAll = document.getElementById("notifications-page-mark-all");
   if (!bell || !dropdown || !dropdownList || !dropdownError || !dropdownMarkAll) return;
+  let loadingNotifications = false;
 
   function showError(element, message) {
     if (!element) return;
@@ -113,6 +114,8 @@
   }
 
   async function loadNotifications() {
+    if (loadingNotifications) return;
+    loadingNotifications = true;
     dropdownError.classList.add("hidden");
     if (pageError) pageError.classList.add("hidden");
     try {
@@ -126,6 +129,8 @@
       showError(dropdownError, error instanceof Error ? error.message : "Could not load notifications.");
       showError(pageError, error instanceof Error ? error.message : "Could not load notifications.");
       console.error("Loading notifications failed:", error);
+    } finally {
+      loadingNotifications = false;
     }
   }
 
@@ -146,6 +151,7 @@
     const isOpen = !dropdown.classList.contains("hidden");
     dropdown.classList.toggle("hidden", isOpen);
     bell.setAttribute("aria-expanded", String(!isOpen));
+    if (!isOpen) loadNotifications();
   });
   document.addEventListener("click", (event) => {
     if (!dropdown.contains(event.target) && !bell.contains(event.target)) {
@@ -167,4 +173,10 @@
     return;
   }
   loadNotifications();
+  window.setInterval(() => {
+    if (!document.hidden) loadNotifications();
+  }, 30_000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) loadNotifications();
+  });
 })();
