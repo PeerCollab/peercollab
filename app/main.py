@@ -10,11 +10,13 @@ from app.routers import (
     project_tasks,
     projects,
     profile,
+    ai_task_suggester,
 )
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 from fastapi import FastAPI, Request
 from pathlib import Path
+
 
 app = FastAPI(debug=True)
 
@@ -38,7 +40,7 @@ app.include_router(project_tasks.router)
 app.include_router(project_notifications.router)
 app.include_router(project_files.router)
 app.include_router(profile.router)
-
+app.include_router(ai_task_suggester.router)
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 
 templates = Jinja2Templates(directory=BASE_DIR / "templates")
