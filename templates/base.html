@@ -65,18 +65,9 @@
                         </a>
                     </div>
                     <div class="space-y-1">
-                        {% set my_projects = my_projects if my_projects is defined else [
-                        {'name': 'StudySync', 'color': '#7C5CFC', 'initial': 'S'},
-                        {'name': 'Web Dev Hub', 'color': '#3B82F6', 'initial': 'W'}, ] %}
-                        {% for p in my_projects %}
-                        <a href="/projects/{{ p.get('id', p.name|lower|replace(' ', '-')) }}"
-                            class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-slate-600 hover:bg-slate-50">
-                            <span
-                                class="w-5 h-5 rounded-md flex items-center justify-center text-white text-[11px] font-semibold shrink-0"
-                                style="background-color: {{ p.color }};">{{ p.initial }}</span>
-                            <span class="truncate">{{ p.name }}</span>
-                        </a>
-                        {% endfor %}
+                        <div id="sidebar-projects" class="space-y-1">
+                            <p class="px-3 py-2 text-sm text-slate-400">Loading...</p>
+                        </div>
                         <a href="/projects"
                             class="flex items-center gap-2 px-3 py-2 text-sm text-slate-400 hover:text-slate-600">
                             <i data-lucide="chevron-down" class="w-4 h-4"></i>
@@ -135,21 +126,11 @@
                     <!-- User menu -->
                     <div class="relative">
                         <button id="user-menu-btn" class="flex items-center gap-2.5">
-                            {% set user_name = current_user.full_name if current_user is
-                            defined else 'Guest User' %} {% if current_user is defined and
-                            current_user.avatar_url %}
-                            <img src="{{ current_user.avatar_url }}" alt="{{ user_name }}"
-                                class="w-9 h-9 rounded-full object-cover bg-slate-100" />
-                            {% else %}
-                            <span
-                                class="w-9 h-9 rounded-full bg-brand-100 text-brand-600 text-sm font-semibold flex items-center justify-center">
-                                {{ user_name[0]|upper }}
-                            </span>
-                            {% endif %}
+                            <span id="user-avatar"
+                                class="w-9 h-9 rounded-full bg-brand-100 text-brand-600 text-sm font-semibold flex items-center justify-center"></span>
                             <span class="text-left hidden sm:block">
-                                <span class="block text-sm font-semibold text-slate-800 leading-tight">{{ user_name
-                                    }}</span>
-                                <span class="block text-xs text-slate-400 leading-tight">Student</span>
+                                <span id="user-name" class="block text-sm font-semibold text-slate-800 leading-tight"></span>
+                                <span id="user-role" class="block text-xs text-slate-400 leading-tight"></span>
                             </span>
                             <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i>
                         </button>
@@ -171,6 +152,7 @@
     </div>
 
     <script src="/static/js/main.js"></script>
+    <script src="/static/js/layout.js?v=1" defer></script>
     {% block scripts %}{% endblock %}
 </body>
 
