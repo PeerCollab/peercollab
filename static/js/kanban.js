@@ -57,7 +57,17 @@
     const data = await response.json().catch(() => null);
     if (!response.ok) {
       const detail = data && data.detail;
-      throw new Error(typeof detail === "string" ? detail : "Something went wrong. Please try again.");
+      const validationMessage = Array.isArray(detail)
+        ? detail
+            .map((item) => item && typeof item.msg === "string" ? item.msg.replace(/^Value error, /, "") : "")
+            .filter(Boolean)
+            .join(" ")
+        : "";
+      throw new Error(
+        typeof detail === "string"
+          ? detail
+          : validationMessage || "Something went wrong. Please try again."
+      );
     }
     return data;
   }
@@ -264,9 +274,11 @@
       state.projectOwnerId = project ? project.owner_id : null;
       render();
       document.dispatchEvent(new CustomEvent("kanban:loaded"));
+      return true;
     } catch (error) {
       showError(error instanceof Error ? error.message : "Could not load the board. Please try again.");
       console.error("Loading board failed:", error);
+      return false;
     }
   }
 

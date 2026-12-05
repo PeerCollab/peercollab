@@ -21,6 +21,7 @@ class UserOut(BaseModel):
     role_position: Optional[str] = None
     profile_picture_path: Optional[str] = None
     created_at: datetime
+    is_admin: bool = False
 
     class Config:
         from_attributes = True
@@ -28,3 +29,4 @@ class UserOut(BaseModel):
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
+    is_admin: bool = False
