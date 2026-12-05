@@ -52,9 +52,7 @@
 
   function makeNotificationLink(notification, compact) {
     const link = document.createElement("a");
-    link.href = notification.project_id
-      ? `/projects/${encodeURIComponent(notification.project_id)}?tab=notifications`
-      : "/notifications";
+    link.href = "/notifications";
     link.className = `block border-b border-slate-100 px-4 py-3 transition hover:bg-slate-50 ${
       notification.is_read ? "bg-white" : "bg-brand-50/60"
     }`;

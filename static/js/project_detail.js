@@ -96,17 +96,31 @@
       if (element) element.textContent = String(value ?? 0);
     });
 
-    const ongoing = details.status === "Ongoing";
-    const ongoingCount = document.getElementById("ongoing-project-count");
-    const completedCount = document.getElementById("completed-project-count");
-    const statusChart = document.getElementById("project-status-chart");
-    if (ongoingCount && completedCount && statusChart) {
-      ongoingCount.textContent = ongoing ? "1" : "0";
-      completedCount.textContent = ongoing ? "0" : "1";
-      statusChart.style.background = ongoing
-        ? "conic-gradient(#6C4EF5 0deg 360deg)"
-        : "conic-gradient(#16a34a 0deg 360deg)";
-      statusChart.setAttribute("aria-label", `Project status distribution: ${details.status}`);
+    const toDoTasks = Number(details.to_do_tasks) || 0;
+    const doingTasks = Number(details.doing_tasks) || 0;
+    const doneTasks = Number(details.done_tasks) || 0;
+    const totalTasks = toDoTasks + doingTasks + doneTasks;
+    const toDoElement = document.getElementById("task-progress-to-do");
+    const doingElement = document.getElementById("task-progress-doing");
+    const doneCountElement = document.getElementById("task-progress-done-count");
+    const doneElement = document.getElementById("task-progress-done");
+    const totalElement = document.getElementById("task-progress-total");
+    const taskChart = document.getElementById("task-progress-chart");
+    if (toDoElement && doingElement && doneCountElement && doneElement && totalElement && taskChart) {
+      toDoElement.textContent = String(toDoTasks);
+      doingElement.textContent = String(doingTasks);
+      doneCountElement.textContent = String(doneTasks);
+      doneElement.textContent = String(doneTasks);
+      totalElement.textContent = `${totalTasks} ${totalTasks === 1 ? "task" : "tasks"}`;
+      if (totalTasks === 0) {
+        taskChart.style.background = "conic-gradient(#e2e8f0 0deg 360deg)";
+      } else {
+        const toDoEnd = (toDoTasks / totalTasks) * 360;
+        const doingEnd = toDoEnd + (doingTasks / totalTasks) * 360;
+        taskChart.style.background =
+          `conic-gradient(#6C4EF5 0deg ${toDoEnd}deg, #f59e0b ${toDoEnd}deg ${doingEnd}deg, #16a34a ${doingEnd}deg 360deg)`;
+      }
+      taskChart.setAttribute("aria-label", `Task progress distribution: ${doneTasks} done of ${totalTasks} tasks`);
     }
 
     const collaborationTitle = document.getElementById("collaboration-title");
@@ -114,7 +128,7 @@
     if (details.type === "Group") {
       if (collaborationTitle) collaborationTitle.textContent = "Bring your team together";
       if (collaborationDescription) {
-        collaborationDescription.textContent = "Share the invite code in the project header with teammates to join this workspace.";
+        collaborationDescription.textContent = "Share the invite code with teammates to join this workspace.";
       }
     } else {
       if (collaborationTitle) collaborationTitle.textContent = "Your project workspace";
@@ -126,7 +140,6 @@
     if (inviteHeader) {
       const hasInvite = details.type === "Group";
       inviteHeader.classList.toggle("hidden", !hasInvite);
-      inviteHeader.classList.toggle("flex", hasInvite);
       if (hasInvite && inviteCode) {
         inviteCode.textContent = details.invite_code || "No invite code generated";
       }

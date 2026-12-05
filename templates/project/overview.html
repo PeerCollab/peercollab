@@ -1,55 +1,6 @@
 {% extends "project/project_base.html" %}
 
 {% block project_content %}
-<section class="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div class="min-w-0 flex-1">
-            <div class="flex items-center justify-between gap-4">
-                <h2 class="text-lg font-semibold text-slate-900">Task progress</h2>
-                <strong id="overview-progress-value" class="text-xl font-bold text-brand-700">0%</strong>
-            </div>
-            <div id="overview-progress-bar" role="progressbar" aria-label="Completed tasks"
-                aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"
-                class="mt-3 h-3 overflow-hidden rounded-full bg-slate-100">
-                <div id="overview-progress-fill" class="h-full rounded-full bg-brand-600 transition-all" style="width: 0%"></div>
-            </div>
-            <p id="overview-progress-note" class="mt-2 text-xs text-slate-500">No tasks yet.</p>
-        </div>
-        <div class="hidden shrink-0 gap-2" id="overview-owner-actions">
-            <button id="edit-project-button" type="button"
-                class="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
-                <i data-lucide="pencil" class="h-4 w-4"></i> Edit details
-            </button>
-            <button id="delete-project-button" type="button"
-                class="inline-flex items-center gap-2 rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50">
-                <i data-lucide="trash-2" class="h-4 w-4"></i> Delete project
-            </button>
-        </div>
-    </div>
-    <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
-        <div class="rounded-lg bg-slate-50 p-3">
-            <p class="text-xs font-medium text-slate-500">Total tasks</p>
-            <strong id="overview-total-tasks" class="mt-1 block text-xl text-slate-900">0</strong>
-        </div>
-        <div class="rounded-lg bg-slate-50 p-3">
-            <p class="text-xs font-medium text-slate-500">To do</p>
-            <strong id="overview-to-do-tasks" class="mt-1 block text-xl text-slate-900">0</strong>
-        </div>
-        <div class="rounded-lg bg-slate-50 p-3">
-            <p class="text-xs font-medium text-slate-500">Doing</p>
-            <strong id="overview-doing-tasks" class="mt-1 block text-xl text-slate-900">0</strong>
-        </div>
-        <div class="rounded-lg bg-slate-50 p-3">
-            <p class="text-xs font-medium text-slate-500">Done</p>
-            <strong id="overview-done-tasks" class="mt-1 block text-xl text-slate-900">0</strong>
-        </div>
-        <div class="rounded-lg bg-slate-50 p-3">
-            <p class="text-xs font-medium text-slate-500">Members</p>
-            <strong id="overview-member-count" class="mt-1 block text-xl text-slate-900">0</strong>
-        </div>
-    </div>
-</section>
-
 <div class="mt-6 grid gap-4 sm:grid-cols-3">
     <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <div class="flex items-center justify-between">
@@ -82,28 +33,33 @@
         <div class="flex items-start justify-between gap-4">
             <div>
                 <p class="text-xs font-semibold uppercase tracking-[0.14em] text-brand-600">Overview</p>
-                <h2 class="mt-1 text-lg font-semibold text-slate-900">Project status</h2>
+                <h2 class="mt-1 text-lg font-semibold text-slate-900">Task progress</h2>
             </div>
-            <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-500">1 project</span>
+            <span id="task-progress-total" class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-500">0 tasks</span>
         </div>
         <div class="mt-7 flex flex-col items-center gap-6 sm:flex-row sm:justify-center">
-            <div id="project-status-chart" role="img" aria-label="Project status distribution"
+            <div id="task-progress-chart" role="img" aria-label="Task progress distribution"
                 class="relative flex h-32 w-32 shrink-0 items-center justify-center rounded-full"
-                style="background: conic-gradient(#6C4EF5 0deg 360deg)">
+                style="background: conic-gradient(#e2e8f0 0deg 360deg)">
                 <div class="absolute inset-3 flex items-center justify-center rounded-full bg-white">
-                    <span class="text-2xl font-bold text-slate-900">1</span>
+                    <span id="task-progress-done" class="text-2xl font-bold text-slate-900">0</span>
                 </div>
             </div>
-            <div id="project-status-legend" class="grid w-full max-w-48 gap-3 text-sm">
+            <div id="task-progress-legend" class="grid w-full max-w-48 gap-3 text-sm">
                 <div class="flex items-center gap-2">
                     <span class="h-2.5 w-2.5 rounded-full bg-brand-600"></span>
-                    <span class="text-slate-500">Ongoing</span>
-                    <strong id="ongoing-project-count" class="ml-auto text-slate-800">0</strong>
+                    <span class="text-slate-500">To do</span>
+                    <strong id="task-progress-to-do" class="ml-auto text-slate-800">0</strong>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="h-2.5 w-2.5 rounded-full bg-amber-500"></span>
+                    <span class="text-slate-500">Doing</span>
+                    <strong id="task-progress-doing" class="ml-auto text-slate-800">0</strong>
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="h-2.5 w-2.5 rounded-full bg-green-600"></span>
-                    <span class="text-slate-500">Completed</span>
-                    <strong id="completed-project-count" class="ml-auto text-slate-800">0</strong>
+                    <span class="text-slate-500">Done</span>
+                    <strong id="task-progress-done-count" class="ml-auto text-slate-800">0</strong>
                 </div>
             </div>
         </div>
@@ -115,6 +71,21 @@
         <p id="collaboration-description" class="mt-2 text-sm leading-6 text-brand-100">
             Project collaboration details will appear here.
         </p>
+        <div id="project-invite-header" class="mt-5 hidden rounded-lg border border-brand-300 bg-brand-700/40 p-4">
+            <p class="text-xs font-semibold uppercase tracking-wide text-brand-100">Invite code</p>
+            <p id="project-header-invite-code" class="mt-1 font-mono text-lg font-semibold tracking-wider text-white"></p>
+            <div class="mt-3 flex items-center gap-2">
+                <button id="project-copy-invite" type="button"
+                    class="hidden rounded-lg border border-brand-300 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-50">
+                    Copy
+                </button>
+                <button id="project-generate-invite" type="button"
+                    class="hidden rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-brand-700 transition hover:bg-brand-50">
+                    Generate
+                </button>
+                <span id="project-invite-feedback" class="text-xs text-brand-100" aria-live="polite"></span>
+            </div>
+        </div>
         <div class="mt-6 flex flex-wrap gap-2">
             <a href="/projects/{{ project_id }}?tab=kanban"
                 class="inline-flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-brand-700 transition hover:bg-brand-50">
