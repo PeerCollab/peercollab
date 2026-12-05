@@ -28,6 +28,7 @@
       },
     });
     if (response.status === 401) {
+      localStorage.removeItem("access_token");
       window.location.replace("/auth/login");
       throw new Error("Please sign in again.");
     }
@@ -53,7 +54,9 @@
 
   function makeNotificationLink(notification, compact) {
     const link = document.createElement("a");
-    link.href = "/notifications";
+    link.href = notification.project_id
+      ? `/projects/${encodeURIComponent(notification.project_id)}`
+      : "/notifications";
     link.className = `block border-b border-slate-100 px-4 py-3 transition hover:bg-slate-50 ${
       notification.is_read ? "bg-white" : "bg-brand-50/60"
     }`;
@@ -81,6 +84,17 @@
     link.append(date);
 
     link.addEventListener("click", async (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+        if (!notification.is_read) {
+          request(`/api/notifications/${encodeURIComponent(notification.id)}/read`, {
+            method: "PATCH",
+          }).catch((error) => {
+            showError(dropdownError, error instanceof Error ? error.message : "Could not mark notification as read.");
+            showError(pageError, error instanceof Error ? error.message : "Could not mark notification as read.");
+          });
+        }
+        return;
+      }
       event.preventDefault();
       if (!notification.is_read) {
         link.setAttribute("aria-disabled", "true");
