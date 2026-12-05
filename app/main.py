@@ -1,4 +1,3 @@
-
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -14,7 +13,6 @@ from app.routers import (
     projects,
     chat,
     project_tasks,
-    project_files,
 )
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -29,7 +27,7 @@ app.include_router(course_task.router)
 app.include_router(projects.router)
 app.include_router(chat.router)
 app.include_router(project_tasks.router)
-app.include_router(project_files.router)
+
 
 app.mount(
     "/static",
