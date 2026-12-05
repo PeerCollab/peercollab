@@ -141,7 +141,7 @@
         return response.json();
       })
       .then((me) => {
-        window.location.href = data.is_admin ? "/admin/dashboard" : "/dashboard";
+        if (me) window.location.replace(me.is_admin ? "/admin/dashboard" : "/dashboard");
       })
       .catch(() => {});
   }
