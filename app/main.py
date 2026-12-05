@@ -1,5 +1,6 @@
 from app.routers import (
     auth,
+    admin,
     chat,
     course,
     course_note,
