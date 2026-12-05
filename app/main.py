@@ -22,7 +22,7 @@ from pathlib import Path
 app = FastAPI(debug=True)
 
 
-@app.get("/")
+@app.get("/health")
 async def root():
     return {"message": "Hello World"}
 
