@@ -58,6 +58,20 @@ def dashboard_data(
         .count()
     )
 
+    total_projects_count = (
+        db.query(Project.id)
+        .outerjoin(
+            ProjectMember,
+            Project.id == ProjectMember.project_id,
+        )
+        .filter(
+            (Project.owner_id == current_user.id)
+            | (ProjectMember.user_id == current_user.id)
+        )
+        .distinct()
+        .count()
+    )
+
     projects = (
         db.query(Project)
         .outerjoin(
@@ -165,6 +179,7 @@ def dashboard_data(
 
     return {
         "total_notifications_count": total_notifications_count,
+        "total_projects_count": total_projects_count,
         "projects": [serialize_project(p) for p in projects],
         "upcoming_tasks": [serialize_task(t) for t in upcoming_tasks],
         "due_today_tasks": [serialize_task(t) for t in due_today_tasks],

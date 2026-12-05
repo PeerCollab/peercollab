@@ -52,7 +52,7 @@ document.addEventListener("DOMContentLoaded", function () {
             // Update summary cards
             setText("upcoming-tasks-count", data.upcoming_tasks_count ?? 0);
             setText("due-today-count", data.due_today_count ?? 0);
-            setText("total-projects-count", data.projects.length);
+            setText("total-projects-count", data.total_projects_count ?? 0);
             setText("active-projects-count",
                 data.projects.filter(p => p.status === "Ongoing").length);
             setText("total-notifications-count",
@@ -169,20 +169,20 @@ document.addEventListener("DOMContentLoaded", function () {
         projects.forEach(function (project) {
             const card = document.createElement("div");
             card.className =
-                "bg-white border border-purple-100 rounded-lg p-4 flex flex-col gap-3";
+                "project-card bg-white border border-purple-100 rounded-lg p-4 flex flex-col gap-3 shadow-sm";
 
             const title = document.createElement("h3");
             title.className = "text-base font-bold text-slate-900";
             title.textContent = project.name || "Untitled project";
 
             const description = document.createElement("p");
-            description.className = "text-sm text-slate-500";
+            description.className = "text-sm text-slate-500 mt-1";
             description.textContent =
                 project.description || "No description available.";
 
             const status = document.createElement("span");
             status.className =
-                "text-xs font-semibold text-purple-700 bg-purple-100 rounded-full px-3 py-1 self-start";
+                "project-status text-xs font-semibold text-purple-700 bg-purple-100 rounded-full px-3 py-1 self-start";
             status.textContent = project.status || "No status";
 
             card.append(title, description, status);
