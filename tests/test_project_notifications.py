@@ -1,9 +1,10 @@
 import os
+from io import BytesIO
 
 os.environ.setdefault("DATABASE_URL", "sqlite://")
 
 import pytest
-from fastapi import HTTPException
+from fastapi import HTTPException, UploadFile
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
@@ -16,21 +17,23 @@ from app.models import (  # noqa: F401
     course_task,
     notification,
     project,
+    project_file,
     project_member,
     project_task,
     task_comment,
     user,
 )
 from app.models.notification import Notification
+from app.routers import project_files as project_files_router
 from app.models.project import Project
 from app.models.project_member import ProjectMember
 from app.models.user import User
 from app.routers.project_notifications import (
-    get_project_unread_count,
-    list_project_notifications,
-    mark_all_project_notifications_read,
-    mark_project_notification_read,
+    list_notifications,
+    mark_all_notifications_read,
+    mark_notification_read,
 )
+from app.routers.project_files import upload_file
 from app.routers.project_tasks import (
     create_comment,
     create_task,
@@ -182,68 +185,6 @@ def test_drag_and_drop_task_move_creates_notification(notification_context):
     assert "Doing" in notifications[-1].message
 
 
-def test_project_notifications_are_private_and_can_be_marked_read(notification_context):
-    db, owner, member, outsider, project = notification_context
-    first = Notification(
-        user_id=member.id,
-        project_id=project.id,
-        type="task_assigned",
-        message="Task assigned",
-        is_read=False,
-    )
-    second = Notification(
-        user_id=owner.id,
-        project_id=project.id,
-        type="task_commented",
-        message="New comment",
-        is_read=False,
-    )
-    db.add_all([first, second])
-    db.commit()
-
-    result = list_project_notifications(project.id, db, member)
-    assert result["unread_count"] == 1
-    assert get_project_unread_count(project.id, db, member)["unread_count"] == 1
-    assert [item["id"] for item in result["notifications"]] == [first.id]
-
-    with pytest.raises(HTTPException) as other_users_notification:
-        mark_project_notification_read(project.id, second.id, db, member)
-    assert other_users_notification.value.status_code == 404
-
-    marked = mark_project_notification_read(project.id, first.id, db, member)
-    assert marked.is_read is True
-    assert list_project_notifications(project.id, db, member)["unread_count"] == 0
-
-    with pytest.raises(HTTPException) as forbidden:
-        list_project_notifications(project.id, db, outsider)
-    assert forbidden.value.status_code == 403
-
-
-def test_mark_all_reads_only_current_users_project_notifications(notification_context):
-    db, owner, member, _, project = notification_context
-    own = Notification(
-        user_id=member.id,
-        project_id=project.id,
-        type="task_assigned",
-        message="Task assigned",
-        is_read=False,
-    )
-    other_user = Notification(
-        user_id=owner.id,
-        project_id=project.id,
-        type="task_commented",
-        message="New comment",
-        is_read=False,
-    )
-    db.add_all([own, other_user])
-    db.commit()
-
-    mark_all_project_notifications_read(project.id, db, member)
-
-    assert db.get(Notification, own.id).is_read is True
-    assert db.get(Notification, other_user.id).is_read is False
-
-
 def test_project_notifications_are_deleted_with_the_project(notification_context):
     db, owner, member, _, project = notification_context
     notification = Notification(
@@ -281,23 +222,66 @@ def test_project_notification_message_is_limited_to_column_length(notification_c
     assert len(notification.message) == 255
 
 
-def test_project_notification_list_is_limited_to_latest_100(notification_context):
-    db, _, member, _, project = notification_context
-    db.add_all(
-        [
-            Notification(
-                user_id=member.id,
-                project_id=project.id,
-                type="task_assigned",
-                message=f"Notification {index}",
-                is_read=False,
-            )
-            for index in range(105)
-        ]
+def test_uploading_project_file_notifies_other_members(notification_context, monkeypatch):
+    db, owner, member, _, project = notification_context
+    monkeypatch.setattr(
+        project_files_router,
+        "save_upload",
+        lambda _file, _filename: ("file-uuid", 4),
     )
+
+    upload_file(
+        project.id,
+        UploadFile(filename="notes.txt", file=BytesIO(b"data")),
+        db,
+        owner,
+    )
+
+    notification = db.query(Notification).filter_by(user_id=member.id).one()
+    assert notification.type == "file_uploaded"
+    assert notification.project_id == project.id
+    assert '"notes.txt"' in notification.message
+    assert db.query(Notification).filter_by(user_id=owner.id).count() == 0
+
+
+def test_user_notification_feed_and_read_actions(notification_context):
+    db, owner, member, _, project = notification_context
+    notification = Notification(
+        user_id=member.id,
+        project_id=project.id,
+        type="file_uploaded",
+        message="Owner uploaded notes.txt",
+        is_read=False,
+    )
+    owner_notification = Notification(
+        user_id=owner.id,
+        project_id=project.id,
+        type="task_assigned",
+        message="Owner's task notification",
+        is_read=False,
+    )
+    db.add_all([notification, owner_notification])
     db.commit()
 
-    result = list_project_notifications(project.id, db, member)
+    feed = list_notifications(db, member, limit=10)
+    assert feed["unread_count"] == 1
+    assert feed["notifications"][0]["project_name"] == project.name
+    with pytest.raises(HTTPException) as other_users_notification:
+        mark_notification_read(owner_notification.id, db, member)
+    assert other_users_notification.value.status_code == 404
 
-    assert len(result["notifications"]) == 100
-    assert result["unread_count"] == 105
+    mark_notification_read(notification.id, db, member)
+    assert db.get(Notification, notification.id).is_read is True
+
+    another = Notification(
+        user_id=member.id,
+        project_id=project.id,
+        type="member_joined",
+        message="Another member joined",
+        is_read=False,
+    )
+    db.add(another)
+    db.commit()
+    mark_all_notifications_read(db, member)
+    assert db.get(Notification, another.id).is_read is True
+    assert db.get(Notification, owner_notification.id).is_read is False
