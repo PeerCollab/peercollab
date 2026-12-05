@@ -7,12 +7,6 @@ from fastapi import FastAPI
 
 app = FastAPI(debug=True)
 
-
-@app.get("/")
-async def root():
-    return {"message": "Hello World"}
-
-
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 app = FastAPI()
@@ -29,13 +23,10 @@ app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 templates = Jinja2Templates(directory=BASE_DIR / "templates")
 
 
-@app.get("/")
-def preview(request: Request):
+@app.get("/", include_in_schema=False)
+def home_page(request: Request):
     return templates.TemplateResponse(
         request=request,
-        name="base.html",
-        context={
-            "active_page": "dashboard",
-            "page_title": "Dashboard"
-        }
+        name="home.html",
+        context={},
     )
