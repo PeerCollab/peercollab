@@ -1,3 +1,10 @@
+
+from pathlib import Path
+
+from fastapi import FastAPI, Request
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+
 from app.routers import (
     auth,
     admin,
@@ -10,20 +17,14 @@ from app.routers import (
     project_notifications,
     project_tasks,
     projects,
-    ai_task_suggester,
     project_members,
+    profile,
+    ai_task_suggester,
 )
-from fastapi.templating import Jinja2Templates
-from fastapi.staticfiles import StaticFiles
-from fastapi import FastAPI, Request
-from pathlib import Path
 
 
 app = FastAPI(debug=True)
 
-from fastapi import FastAPI, Request
-from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
 
 @app.get("/health")
 async def root():
@@ -44,7 +45,9 @@ app.include_router(project_tasks.router)
 app.include_router(project_notifications.global_router)
 app.include_router(project_files.router)
 app.include_router(admin.router)
+app.include_router(profile.router)
 app.include_router(ai_task_suggester.router)
+
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 
 templates = Jinja2Templates(directory=BASE_DIR / "templates")
