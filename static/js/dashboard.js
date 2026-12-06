@@ -48,6 +48,7 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             const data = await response.json();
+            setText("dashboard-user-name", data.user_name || "there");
 
             // Update summary cards
             setText("upcoming-tasks-count", data.upcoming_tasks_count ?? 0);
