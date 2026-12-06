@@ -178,6 +178,7 @@ def dashboard_data(
         }
 
     return {
+        "user_name": current_user.full_name,
         "total_notifications_count": total_notifications_count,
         "total_projects_count": total_projects_count,
         "projects": [serialize_project(p) for p in projects],
