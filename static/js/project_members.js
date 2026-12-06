@@ -173,8 +173,12 @@ document.addEventListener("DOMContentLoaded", function () {
                             </h4>
 
                             <p class="truncate text-sm text-slate-500">
-                                ${escapeHTML(member.email)}
-                            </p>
+    ${escapeHTML(member.email)}
+</p>
+
+<p class="mt-1 text-sm font-medium text-slate-600">
+    Tasks assigned: ${Number(member.tasks_assigned) || 0}
+</p>
                         </div>
                     </div>
 
