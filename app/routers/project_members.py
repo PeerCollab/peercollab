@@ -81,6 +81,10 @@ def get_project_members(
             "role": "Owner",
             "is_owner": True,
             "joined_at": None,
+            "tasks_assigned": db.query(ProjectTask).filter(
+                ProjectTask.project_id == project_id,
+                ProjectTask.assignee_id == owner.id,
+            ).count(),
         },
         "members": [
             {
@@ -90,6 +94,10 @@ def get_project_members(
                 "role": member.role,
                 "is_owner": False,
                 "joined_at": member.joined_at,
+                "tasks_assigned": db.query(ProjectTask).filter(
+                    ProjectTask.project_id == project_id,
+                    ProjectTask.assignee_id == member.user_id,
+                ).count(),
             }
             for member, user in members
         ],
