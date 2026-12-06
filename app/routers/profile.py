@@ -21,7 +21,7 @@ from app.models.project import Project
 from app.models.project_file import ProjectFile
 from app.models.project_member import ProjectMember
 from app.utils.dependencies import get_current_user
-import imghdr
+from PIL import Image
 
 
 
@@ -294,7 +294,6 @@ def update_skills_interests(
         "skills": skills,
         "interests": interests,
     }
-
 # Upload profile picture.
 @router.post("/api/profile/picture")
 def upload_profile_picture(
@@ -320,10 +319,23 @@ def upload_profile_picture(
             status_code=400,
             detail="Invalid image file extension.",
         )
-        # Verify the actual image content.
+
+    # Verify the actual image content.
     file.file.seek(0)
-    image_type = imghdr.what(file.file)
-    file.file.seek(0)
+
+    try:
+        image = Image.open(file.file)
+        image.verify()
+        image_type = (image.format or "").lower()
+
+    except Exception:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid image file.",
+        )
+
+    finally:
+        file.file.seek(0)
 
     expected_types = {
         ".jpg": "jpeg",
@@ -352,6 +364,7 @@ def upload_profile_picture(
 
     filename = f"{uuid.uuid4().hex}{extension}"
     file_path = upload_folder / filename
+
     # Keep the old picture path before updating the profile.
     old_picture_path = current_user.profile_picture_path
 
@@ -379,6 +392,7 @@ def upload_profile_picture(
 
     finally:
         file.file.close()
+
     # Delete the old picture only after the new picture is saved successfully.
     if (
         old_picture_path
@@ -391,6 +405,7 @@ def upload_profile_picture(
                 old_picture_file.unlink()
             except OSError:
                 pass
+
     return {
         "message": "Profile picture updated successfully.",
         "profile_picture_path": current_user.profile_picture_path,
