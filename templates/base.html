@@ -4,7 +4,13 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{% block title %}PeerCollab{% endblock %}</title>
+        <title>{% block title %}PeerCollab{% endblock %}</title>
+    <script>
+    // Send visitors without a token to the login page
+    if (!localStorage.getItem("access_token")) {
+        window.location.replace("/auth/login");
+    }
+</script>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -20,7 +26,8 @@
         <aside class="w-64 shrink-0 bg-white border-r border-slate-100 flex flex-col h-full">
             <!-- Logo -->
             <div class="flex items-center gap-2.5 px-6 h-16 border-b border-slate-100 shrink-0">
-                <img src="static/images/logo.png" alt="PeerCollab Logo" width="50" height="50" />
+                <img src="/static/images/logo.png" alt="PeerCollab Logo"
+                    class="w-8 h-8 [@media(min-height:700px)]:w-10 [@media(min-height:700px)]:h-10 object-contain" />
                 <span class="font-semibold text-[17px] text-slate-900">PeerCollab</span>
             </div>
 
@@ -31,7 +38,7 @@
                     '/dashboard'), ('projects', 'folder-kanban', 'Projects',
                     '/projects'), ('courses', 'book-open', 'Courses', '/courses'),
                     ('profile', 'user-circle', 'My Profile', '/profile'),
-                    ('notifications', 'bell', 'Notification', '/notifications'), ] %} {%
+                    ('notifications', 'bell', 'Notifications', '/notifications'), ] %} {%
                     for key, icon, label, href in nav_items %}
                     <a href="{{ href }}"
                         class="nav-link flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg text-sm font-medium {% if active_page == key %}bg-brand-50 text-brand-600{% else %}text-slate-500 hover:bg-slate-50 hover:text-slate-800{% endif %}">
@@ -39,10 +46,9 @@
                             <i data-lucide="{{ icon }}" class="w-[18px] h-[18px]"></i>
                             {{ label }}
                         </span>
-                        {% if key == 'notifications' and unread_count %}
-                        <span
-                            class="text-xs font-semibold bg-brand-600 text-white rounded-full w-5 h-5 flex items-center justify-center">{{
-                            unread_count }}</span>
+                        {% if key == 'notifications' %}
+                        <span id="sidebar-notification-count"
+                            class="hidden text-xs font-semibold bg-brand-600 text-white rounded-full min-w-5 h-5 px-1 flex items-center justify-center"></span>
                         {% endif %}
                     </a>
                     {% endfor %}
@@ -58,18 +64,9 @@
                         </a>
                     </div>
                     <div class="space-y-1">
-                        {% set my_projects = my_projects if my_projects is defined else [
-                        {'name': 'StudySync', 'color': '#7C5CFC', 'initial': 'S'},
-                        {'name': 'Web Dev Hub', 'color': '#3B82F6', 'initial': 'W'}, ] %}
-                        {% for p in my_projects %}
-                        <a href="/projects/{{ p.get('id', p.name|lower|replace(' ', '-')) }}"
-                            class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-slate-600 hover:bg-slate-50">
-                            <span
-                                class="w-5 h-5 rounded-md flex items-center justify-center text-white text-[11px] font-semibold shrink-0"
-                                style="background-color: {{ p.color }};">{{ p.initial }}</span>
-                            <span class="truncate">{{ p.name }}</span>
-                        </a>
-                        {% endfor %}
+                        <div id="sidebar-projects" class="space-y-1">
+                            <p class="px-3 py-2 text-sm text-slate-400">Loading...</p>
+                        </div>
                         <a href="/projects"
                             class="flex items-center gap-2 px-3 py-2 text-sm text-slate-400 hover:text-slate-600">
                             <i data-lucide="chevron-down" class="w-4 h-4"></i>
@@ -116,33 +113,44 @@
 
                 <!-- Right icons -->
                 <div class="flex items-center gap-5 shrink-0">
-                    <a href="/notifications" class="relative text-slate-500 hover:text-slate-700">
+                    <div class="relative">
+                    <button id="notification-bell" type="button" aria-label="Notifications"
+                        aria-expanded="false" aria-controls="notification-dropdown"
+                        class="relative text-slate-500 hover:text-slate-700">
                         <i data-lucide="bell" class="w-5 h-5"></i>
-                        {% if unread_count %}
-                        <span
-                            class="absolute -top-1.5 -right-1.5 bg-red-500 text-white text-[10px] font-semibold rounded-full w-4 h-4 flex items-center justify-center">{{
-                            unread_count }}</span>
-                        {% endif %}
-                    </a>
+                        <span id="notification-bell-count"
+                            class="hidden absolute -top-1.5 -right-1.5 bg-red-500 text-white text-[10px] font-semibold rounded-full min-w-4 h-4 px-1 flex items-center justify-center"></span>
+                    </button>
+                    <section id="notification-dropdown"
+                        class="hidden absolute right-0 mt-3 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl z-50 sm:w-96"
+                        aria-label="Recent notifications">
+                        <header class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                            <h2 class="text-sm font-semibold text-slate-900">Notifications</h2>
+                            <button id="notification-mark-all" type="button"
+                                class="hidden text-xs font-semibold text-brand-600 hover:text-brand-700">
+                                Mark all as read
+                            </button>
+                        </header>
+                        <div id="notification-dropdown-error" role="alert"
+                            class="hidden px-4 py-3 text-xs text-red-700"></div>
+                        <div id="notification-dropdown-list" class="max-h-96 overflow-y-auto">
+                            <p class="p-5 text-center text-sm text-slate-500">Loading notifications...</p>
+                        </div>
+                        <a href="/notifications"
+                            class="block border-t border-slate-100 px-4 py-3 text-center text-sm font-semibold text-brand-600 hover:bg-slate-50">
+                            View all notifications
+                        </a>
+                    </section>
+                    </div>
 
                     <!-- User menu -->
                     <div class="relative">
                         <button id="user-menu-btn" class="flex items-center gap-2.5">
-                            {% set user_name = current_user.full_name if current_user is
-                            defined else 'Guest User' %} {% if current_user is defined and
-                            current_user.avatar_url %}
-                            <img src="{{ current_user.avatar_url }}" alt="{{ user_name }}"
-                                class="w-9 h-9 rounded-full object-cover bg-slate-100" />
-                            {% else %}
-                            <span
-                                class="w-9 h-9 rounded-full bg-brand-100 text-brand-600 text-sm font-semibold flex items-center justify-center">
-                                {{ user_name[0]|upper }}
-                            </span>
-                            {% endif %}
+                            <span id="user-avatar"
+                                class="w-9 h-9 rounded-full bg-brand-100 text-brand-600 text-sm font-semibold flex items-center justify-center"></span>
                             <span class="text-left hidden sm:block">
-                                <span class="block text-sm font-semibold text-slate-800 leading-tight">{{ user_name
-                                    }}</span>
-                                <span class="block text-xs text-slate-400 leading-tight">Student</span>
+                                <span id="user-name" class="block text-sm font-semibold text-slate-800 leading-tight"></span>
+                                <span id="user-role" class="block text-xs text-slate-400 leading-tight"></span>
                             </span>
                             <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i>
                         </button>
@@ -150,8 +158,7 @@
                             class="hidden absolute right-0 mt-2 w-44 bg-white border border-slate-100 rounded-lg shadow-lg py-1 z-50">
                             <a href="/profile" class="block px-4 py-2 text-sm text-slate-600 hover:bg-slate-50">My
                                 Profile</a>
-                            <a href="/logout"
-                                class="block px-4 py-2 text-sm text-slate-600 hover:bg-slate-50">Logout</a>
+                            <a href="#" id="logout-btn" class="block px-4 py-2 text-sm text-slate-600 hover:bg-slate-50">Logout</a>
                         </div>
                     </div>
                 </div>
@@ -165,6 +172,8 @@
     </div>
 
     <script src="/static/js/main.js"></script>
+    <script src="/static/js/notifications.js?v=2" defer></script>
+    <script src="/static/js/layout.js?v=2" defer></script>
     {% block scripts %}{% endblock %}
 </body>
 
